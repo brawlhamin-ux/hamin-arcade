@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0610">
+<meta name="description" content="HYPER IDLE — 방치형 클리커 RPG">
+<title>HYPER IDLE // 하이퍼 아이들</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0610'/%3E%3Cpath d='M18 4L8 18h7l-2 10 11-15h-7z' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a0610; --panel:#140c1e; --line:rgba(255,190,90,.16);
+  --ink:#fff5e8; --dim:#b09a8c; --gold:#ffd166; --orange:#ff9f1c; --red:#ff5470; --green:#6dffb0; --cyan:#33e6ff;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",monospace;
+}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"Pretendard","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse 80% 45% at 50% -8%,rgba(255,140,40,.16),transparent 70%),
+             radial-gradient(ellipse 70% 40% at 50% 112%,rgba(120,60,200,.18),transparent 70%),var(--bg)}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);
+  background:rgba(10,6,16,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:6}
+.brand{font:800 11.5px var(--mono);letter-spacing:.2em;white-space:nowrap}
+.brand span{color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.9)}
+.meta{flex:1;text-align:center;font:600 9px var(--mono);letter-spacing:.2em;color:#9a8072;white-space:nowrap}
+.menubtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(30,18,14,.85);
+  color:#ffe4bf;font:700 15px var(--mono);cursor:pointer;line-height:1}
+main{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:540px;margin:0 auto;padding:8px 10px 0;gap:7px;overflow:hidden}
+
+/* ── 스테이지 ────────────────────────────── */
+.stage{flex:0 0 auto;position:relative}
+.stagehead{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 5px}
+.stagelbl b{font:800 12px var(--mono);letter-spacing:.1em;color:#ffe6c2}
+.stagelbl span{margin-left:7px;font:700 8.5px var(--mono);letter-spacing:.1em;color:#a98f7c}
+.cores{font:800 9px var(--mono);letter-spacing:.12em;color:var(--gold)}
+.enemycard{position:relative;border:1px solid rgba(255,190,90,.2);border-radius:16px;padding:10px;
+  background:linear-gradient(165deg,rgba(34,20,16,.95),rgba(12,7,10,.96));box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.erow{display:flex;align-items:center;gap:9px}
+.eicon{flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;color:var(--orange);background:rgba(255,159,28,.1);border:1px solid rgba(255,159,28,.3);
+  text-shadow:0 0 16px rgba(255,159,28,.8);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.einfo{flex:1;min-width:0}
+.ename{font:800 11.5px var(--mono);letter-spacing:.05em;color:#fff0dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ehpbar{position:relative;height:14px;margin-top:5px;border-radius:7px;background:rgba(255,255,255,.07);overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.ehpbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5470,#ff9f1c);transition:width .1s linear}
+.ehpbar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 8px var(--mono);color:#fff;text-shadow:0 1px 2px #000}
+.etimer{margin-top:4px;font:800 9px var(--mono);letter-spacing:.08em;color:#ffd166}
+.etimer.hidden{display:none}
+.etimer.warn{color:#ff5470;animation:blink .6s infinite}
+@keyframes blink{50%{opacity:.4}}
+.hit{position:relative;width:100%;margin-top:9px;min-height:96px;border-radius:14px;border:1px solid rgba(255,209,102,.45);
+  background:radial-gradient(circle at 50% 30%,rgba(255,180,60,.22),rgba(40,18,8,.9) 70%);
+  color:#fff3dc;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden}
+.hit:active{transform:scale(.985);filter:brightness(1.35)}
+.hglyph{font-size:26px;color:var(--gold);text-shadow:0 0 20px rgba(255,209,102,.9)}
+.htxt{font:800 8.5px var(--mono);letter-spacing:.3em;color:#d9b98f}
+.hdmg{font:800 11px var(--mono);letter-spacing:.06em;color:#ffe9c4}
+.statline{display:flex;justify-content:space-between;margin-top:8px;font:600 8px var(--mono);letter-spacing:.08em;color:#9a8072}
+.statline b{color:#ffd9a0;font-size:9px}
+.floaters{position:absolute;left:0;right:0;bottom:0;height:150px;pointer-events:none;overflow:hidden}
+.fl{position:absolute;font:800 13px var(--mono);color:#ffe6a8;text-shadow:0 0 10px rgba(255,200,80,.9);
+  animation:fl 0.75s ease-out forwards;pointer-events:none;white-space:nowrap}
+.fl.crit{font-size:17px;color:#ff9f1c}
+@keyframes fl{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-46px) scale(1.15)}}
+
+/* ── 스킬 ───────────────────────────────── */
+.skills{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.skill{position:relative;min-height:52px;border-radius:11px;border:1px solid rgba(120,200,255,.24);
+  background:linear-gradient(170deg,rgba(20,24,44,.95),rgba(9,8,18,.95));color:#dff3ff;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px}
+.skill b{font:800 9px var(--mono);letter-spacing:.02em;z-index:2}
+.skill span{font:700 7px var(--mono);letter-spacing:.06em;color:#8fa6c4;z-index:2}
+.skill i{position:absolute;left:0;right:0;bottom:0;background:rgba(10,10,20,.72);height:0;z-index:1;transition:height .1s linear}
+.skill.active{border-color:rgba(255,209,102,.7);box-shadow:0 0 16px rgba(255,209,102,.3)}
+.skill.active b{color:#ffd166}
+.skill.ready{border-color:rgba(51,230,255,.55)}
+.skill.cd{opacity:.6}
+.skill:active{transform:translateY(1px)}
+
+/* ── 강화 ───────────────────────────────── */
+.upgrades{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid rgba(255,190,90,.14);border-radius:14px;
+  background:rgba(12,7,16,.7);overflow:hidden}
+.upghead{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:7px 11px 5px;
+  font:800 9px var(--mono);letter-spacing:.18em;color:#c9a87f}
+.upghead em{font-style:normal;font:600 7px var(--mono);letter-spacing:.14em;color:#6f5c50}
+.upglist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 6px 7px;display:flex;flex-direction:column;gap:5px}
+.upg{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.06);
+  background:rgba(28,16,20,.55)}
+.upg .ui{flex:0 0 auto;width:24px;text-align:center;font-size:14px;color:var(--gold)}
+.upg .ut{flex:1;min-width:0;line-height:1.3}
+.upg .ut b{display:block;font:800 9.5px var(--mono);color:#ffe9cd;letter-spacing:.02em}
+.upg .ut span{font:600 8px var(--mono);color:#9b8375}
+.upg .ut em{font-style:normal;color:#ffd166}
+.upg .ub{flex:0 0 auto;padding:7px 9px;border-radius:8px;border:1px solid rgba(255,209,102,.4);background:rgba(60,34,12,.8);
+  color:#ffe0a8;font:800 8.5px var(--mono);cursor:pointer;min-width:64px;text-align:center}
+.upg .ub:disabled{opacity:.4;border-color:rgba(255,255,255,.12);color:#8b7a6e;cursor:default;background:rgba(30,20,16,.6)}
+.upg .ub:active{transform:translateY(1px)}
+
+/* ── 환생 ───────────────────────────────── */
+.prestige{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(160,120,255,.24);
+  border-radius:12px;background:linear-gradient(100deg,rgba(30,18,44,.9),rgba(14,8,22,.9))}
+.pinfo{flex:1;min-width:0;line-height:1.3}
+.pinfo b{font:800 9px var(--mono);letter-spacing:.14em;color:#c9a6ff}
+.pinfo span{display:block;font:600 7.5px var(--mono);color:#8f7fa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn{flex:0 0 auto;padding:8px 10px;border-radius:8px;border:1px solid rgba(160,120,255,.5);background:rgba(70,40,120,.7);
+  color:#e0ccff;font:800 8.5px var(--mono);cursor:pointer;min-width:74px}
+.pbtn:disabled{opacity:.4;cursor:default}
+.pbtn.confirm{background:linear-gradient(100deg,#ff5470,#ff9f1c);color:#1a0610;border-color:transparent;animation:blink .8s infinite}
+
+.log{flex:0 0 auto;height:14px;overflow:hidden;font:600 7.5px var(--mono);letter-spacing:.04em;color:#7c675c;
+  white-space:nowrap;text-overflow:ellipsis;text-align:center}
+
+/* ── 오버레이 ────────────────────────────── */
+.overlay{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(4,2,8,.86);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.overlay.hidden{display:none}
+.panel{width:min(420px,100%);border:1px solid rgba(255,190,90,.25);border-radius:18px;padding:22px 20px;text-align:center;
+  background:linear-gradient(165deg,rgba(34,20,16,.98),rgba(8,5,12,.99));box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.kicker{font:700 8px var(--mono);letter-spacing:.4em;color:var(--gold)}
+h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;text-shadow:0 0 20px rgba(255,159,28,.6)}
+.tag{margin:12px 0 0;font-size:11.5px;line-height:1.7;color:var(--dim);word-break:keep-all}
+.tips{margin-top:12px;text-align:left;font:600 9px/1.8 var(--mono);color:#a98f7c}
+.btn{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(34,20,16,.9);
+  color:#ffe9cd;font:700 11px var(--mono);letter-spacing:.1em;cursor:pointer}
+.btn.primary{background:linear-gradient(100deg,#ff9f1c,#ffd166 75%,#fff1c9);color:#1a0b04;border-color:transparent;
+  box-shadow:0 0 24px rgba(255,159,28,.35)}
+
+@media (max-height:700px){
+  .hit{min-height:74px}
+  .eicon{width:38px;height:38px;font-size:20px}
+  .skill{min-height:46px}
+  .log{display:none}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span>HYPER</span> IDLE</div>
+    <div class="meta" id="meta">STAGE 1</div>
+    <button class="menubtn" id="menuBtn" aria-label="정보">≡</button>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="stagehead">
+        <div class="stagelbl"><b id="stageTxt">STAGE 1</b><span id="waveTxt">WAVE 1 / 10</span></div>
+        <div class="cores" id="coresTxt">CORE 0</div>
+      </div>
+      <div class="enemycard">
+        <div class="erow">
+          <div class="eicon" id="eIcon">◈</div>
+          <div class="einfo">
+            <div class="ename" id="eName">침식 드론</div>
+            <div class="ehpbar"><i id="eHP"></i><b id="ehpTxt">12 / 12</b></div>
+            <div class="etimer hidden" id="eTimer">BOSS 30.0s</div>
+          </div>
+        </div>
+        <button id="hitBtn" class="hit" aria-label="공격">
+          <span class="hglyph">⚡</span>
+          <span class="htxt">TAP TO STRIKE</span>
+          <span class="hdmg" id="hDmg">DMG 1</span>
+        </button>
+        <div class="statline">
+          <span>DPS <b id="dpsTxt">0</b></span>
+          <span>CLICK <b id="clickTxt">1</b></span>
+          <span>CRIT <b id="critTxt">0%</b></span>
+        </div>
+      </div>
+      <div id="floaters" class="floaters"></div>
+    </section>
+
+    <section class="skills" id="skills"></section>
+
+    <section class="upgrades">
+      <div class="upghead"><span>강화</span><em>자동 저장</em></div>
+      <div class="upglist" id="upgList"></div>
+    </section>
+
+    <section class="prestige" id="prestigeBox">
+      <div class="pinfo">
+        <b>환생</b>
+        <span id="pDesc">STAGE 10 도달 시 해금 · 코어로 영구 피해 증가</span>
+      </div>
+      <button id="pBtn" class="pbtn" disabled>잠김</button>
+    </section>
+
+    <div class="log" id="log"></div>
+  </main>
+
+  <div id="info" class="overlay hidden">
+    <div class="panel">
+      <div class="kicker">HYPER IDLE · AUTO RPG</div>
+      <h1>하이퍼 아이들</h1>
+      <p class="tag">적을 때리고, 용병과 드론을 고용하고, 스킬로 밀어붙여라. 10웨이브마다 보스, 5스테이지마다 거대 보스. STAGE 10부터 환생으로 영구 코어를 얻는다.</p>
+      <div class="tips">
+        · 화면 가운데 큰 버튼을 누르면 즉시 타격<br>
+        · 강화는 골드가 모이는 대로, 스킬은 쿨마다<br>
+        · 진행은 자동 저장된다
+      </div>
+      <button class="btn primary" id="closeInfo" style="margin-top:16px">닫기</button>
+    </div>
+  </div>
+</div>
+<noscript><div style="color:#cfe;font-family:monospace;padding:24px">이 게임은 JavaScript가 필요합니다.</div></noscript>
+<script>
+/* HYPER IDLE // 하이퍼 아이들 — 방치형 클리커 RPG
+ * 외부 라이브러리 없음. DOM 렌더 + Web Audio.
+ */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  /* ── 사운드 ─────────────────────────────────────────── */
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let actx = null;
+  function audio() {
+    if (actx) return actx;
+    try { if (AC) actx = new AC(); } catch (e) { actx = null; }
+    return actx;
+  }
+  function tone(f, d, type, v, slide) {
+    const c = audio(); if (!c) return;
+    try {
+      if (c.state === 'suspended') c.resume().catch(function () {});
+      const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square'; o.frequency.setValueAtTime(f, n);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), n + d);
+      g.gain.setValueAtTime(v || 0.018, n); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+      o.connect(g); g.connect(c.destination); o.start(n); o.stop(n + d + 0.03);
+    } catch (e) {}
+  }
+
+  /* ── 숫자 ───────────────────────────────────────────── */
+  function fmt(n) {
+    n = Number(n) || 0;
+    if (n < 1000) return String(Math.floor(n));
+    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx'];
+    let u = -1;
+    while (n >= 1000 && u < units.length - 1) { n /= 1000; u++; }
+    return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + units[u];
+  }
+
+  /* ── 업그레이드 정의 ────────────────────────────────── */
+  const UPGRADES = {
+    click: { key: 'click', icon: '⚔', name: '검격 강화', desc: '클릭 피해 +1', base: 12, growth: 1.19 },
+    hero: { key: 'hero', icon: '🛡', name: '용병 고용', desc: '초당 피해 +3', base: 30, growth: 1.18 },
+    drone: { key: 'drone', icon: '✈', name: '드론 편대', desc: '초당 피해 +10', base: 160, growth: 1.2 },
+    crit: { key: 'crit', icon: '✧', name: '치명타 훈련', desc: '치명타 +3% (피해 ×3)', base: 320, growth: 1.33 },
+    mult: { key: 'mult', icon: '◎', name: '코어 증폭', desc: '모든 피해 +10%', base: 900, growth: 1.55 }
+  };
+
+  const SKILLS = [
+    { key: 'burst', name: '연쇄 폭발', short: '폭발', cd: 22, dur: 0, color: '#ff9f1c' },
+    { key: 'over', name: '과부하', short: '과부하', cd: 45, dur: 8, color: '#ff5470' },
+    { key: 'amp', name: '증폭', short: '증폭', cd: 60, dur: 12, color: '#33e6ff' },
+    { key: 'strike', name: '전술 폭격', short: '폭격', cd: 90, dur: 0, color: '#c9a6ff' }
+  ];
+
+  const NAMES = ['침식 드론', '균열 수집가', '황혼 기계', '심연 포식자', '재의 기사', '공허 사냥꾼', '폭주 코어', '끝의 눈'];
+  const GLYPHS = ['◈', '✦', '▣', '✹', '☍', '⧉', '◉', '✵'];
+
+  /* ── 상태 ───────────────────────────────────────────── */
+  const D = {
+    stage: 1, wave: 1, gold: 0, cores: 0, kills: 0,
+    up: { click: 0, hero: 0, drone: 0, crit: 0, mult: 0 },
+    skills: SKILLS.map(function () { return 0; }),
+    buffs: { click: 0, dps: 0 },
+    enemy: null,
+    log: [], frozen: false, lastSave: 0, saveT: 0, pConfirm: 0, clicks: 0
+  };
+
+  function saveData() {
+    return {
+      v: 1, stage: D.stage, wave: D.wave, gold: D.gold, cores: D.cores, kills: D.kills,
+      up: D.up, t: Date.now()
+    };
+  }
+  function save() {
+    try { localStorage.setItem('hi_save', JSON.stringify(saveData())); } catch (e) {}
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem('hi_save');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      D.stage = clamp(s.stage || 1, 1, 9999);
+      D.wave = clamp(s.wave || 1, 1, 10);
+      D.gold = Math.max(0, s.gold || 0);
+      D.cores = Math.max(0, s.cores || 0);
+      D.kills = Math.max(0, s.kills || 0);
+      Object.keys(D.up).forEach(function (k) { D.up[k] = Math.max(0, (s.up && s.up[k]) || 0); });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function mult() { return (1 + D.up.mult * 0.1) * (1 + D.cores * 0.1); }
+  function clickDamage() { return (1 + D.up.click) * mult() * (D.buffs.click > 0 ? 8 : 1); }
+  function dps() { return (D.up.hero * 3 + D.up.drone * 10) * mult() * (D.buffs.dps > 0 ? 3 : 1); }
+  function critChance() { return Math.min(0.6, D.up.crit * 0.03); }
+
+  function enemyMax() {
+    const s = D.stage, w = D.wave;
+    let hp = 12 * Math.pow(1.55, s - 1) * (1 + (w - 1) * 0.12);
+    const boss = w === 10;
+    if (boss) hp *= (s % 5 === 0 ? 9 : 5.5);
+    return { hp: Math.round(hp), boss: boss };
+  }
+
+  function spawnEnemy() {
+    const m = enemyMax();
+    D.enemy = { hp: m.hp, max: m.hp, boss: m.boss, timer: m.boss ? 30 : 0, name: NAMES[(D.stage - 1) % NAMES.length] };
+    refresh(true);
+  }
+
+  function logMsg(text) {
+    D.log.unshift(text);
+    if (D.log.length > 4) D.log.pop();
+    $('#log').textContent = D.log.join('  ·  ');
+  }
+
+  /* ── 피해/처치 ──────────────────────────────────────── */
+  function damage(amount, crit) {
+    if (!D.enemy || D.enemy.hp <= 0) return 0;
+    D.enemy.hp -= amount;
+    if (D.enemy.hp <= 0) killEnemy();
+    return amount;
+  }
+
+  function killEnemy() {
+    const e = D.enemy;
+    const reward = Math.max(3, Math.round(e.max * 0.25)) + (e.boss ? Math.round(e.max * 0.1) : 0);
+    D.gold += reward;
+    D.kills++;
+    tone(e.boss ? 180 : 420, e.boss ? 0.3 : 0.05, e.boss ? 'sawtooth' : 'square', e.boss ? 0.04 : 0.012, e.boss ? 70 : 620);
+    if (e.boss) { logMsg('BOSS 격파 · +' + fmt(reward) + 'G'); skillBanner('BOSS DOWN'); }
+    else if (Math.random() < 0.25) logMsg('+' + fmt(reward) + 'G');
+    D.enemy = null;
+    D.wave++;
+    if (D.wave > 10) {
+      D.wave = 1; D.stage++;
+      logMsg('STAGE ' + D.stage + ' 진입');
+      tone(660, 0.22, 'triangle', 0.03, 990);
+    }
+    spawnEnemy();
+    refresh(true);
+  }
+
+  function doClick() {
+    if (!D.enemy) spawnEnemy();
+    D.clicks++;
+    const crit = Math.random() < critChance();
+    const amount = clickDamage() * (crit ? 3 : 1);
+    damage(amount, crit);
+    floater(amount, crit);
+    tone(crit ? 780 : 560, 0.045, 'square', crit ? 0.03 : 0.014, crit ? 1100 : 700);
+    refresh();
+  }
+
+  function floater(amount, crit) {
+    const box = $('#floaters');
+    const el = document.createElement('span');
+    el.className = 'fl' + (crit ? ' crit' : '');
+    el.textContent = (crit ? 'CRIT ' : '') + fmt(amount);
+    el.style.left = (28 + Math.random() * 44) + '%';
+    el.style.top = (34 + Math.random() * 26) + '%';
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 780);
+    if (box.childElementCount > 18) box.firstChild.remove();
+  }
+
+  function skillBanner(text) {
+    $('#eName').textContent = text;
+    setTimeout(function () { if (D.enemy) $('#eName').textContent = D.enemy.name; }, 900);
+  }
+
+  /* ── 구매/스킬/환생 ─────────────────────────────────── */
+  function costOf(key) {
+    const u = UPGRADES[key];
+    return Math.ceil(u.base * Math.pow(u.growth, D.up[key]));
+  }
+
+  function buy(key) {
+    const c = costOf(key);
+    if (D.gold < c) { tone(150, 0.08, 'square', 0.02); return false; }
+    D.gold -= c;
+    D.up[key]++;
+    tone(520, 0.07, 'triangle', 0.02, 760);
+    if (key === 'click' || key === 'mult' || key === 'crit') logMsg('강화 · ' + UPGRADES[key].name + ' Lv.' + D.up[key]);
+    refresh(true);
+    save();
+    return true;
+  }
+
+  function useSkill(i) {
+    const s = SKILLS[i];
+    if (!s || D.skills[i] > 0) return false;
+    D.skills[i] = s.cd;
+    if (i === 0) {
+      const dmg = clickDamage() * 30 + dps() * 8;
+      damage(dmg);
+      floater(dmg, true);
+      logMsg('연쇄 폭발 · ' + fmt(dmg) + ' 피해');
+      tone(300, 0.3, 'sawtooth', 0.04, 90);
+    } else if (i === 1) {
+      D.buffs.click = s.dur;
+      const dmg = clickDamage() * 6;
+      damage(dmg);
+      logMsg('과부하 · 8초간 클릭 ×8');
+      tone(680, 0.2, 'square', 0.03, 1200);
+    } else if (i === 2) {
+      D.buffs.dps = s.dur;
+      logMsg('증폭 · 12초간 DPS ×3');
+      tone(880, 0.2, 'triangle', 0.03, 1320);
+    } else {
+      const dmg = dps() * 20 + clickDamage() * 40;
+      damage(dmg);
+      floater(dmg, true);
+      logMsg('전술 폭격 · ' + fmt(dmg) + ' 피해');
+      tone(200, 0.4, 'sawtooth', 0.045, 60);
+    }
+    refresh(true);
+    return true;
+  }
+
+  function prestigeGain() {
+    return Math.floor(D.stage / 2) + Math.floor(D.kills / 400);
+  }
+  function prestige() {
+    if (D.stage < 10) return false;
+    if (!D.pConfirm) {
+      D.pConfirm = 1;
+      $('#pBtn').classList.add('confirm');
+      $('#pBtn').textContent = '정말?';
+      $('#pDesc').textContent = '코어 +' + prestigeGain() + ' · 스테이지·골드·강화 초기화 (코어는 유지)';
+      setTimeout(function () { if (D.pConfirm === 1) { D.pConfirm = 0; $('#pBtn').classList.remove('confirm'); refresh(true); } }, 4000);
+      return true;
+    }
+    const gain = prestigeGain();
+    D.cores += gain;
+    D.stage = 1; D.wave = 1; D.gold = 0; D.kills = 0;
+    Object.keys(D.up).forEach(function (k) { D.up[k] = 0; });
+    D.buffs.click = 0; D.buffs.dps = 0;
+    D.skills = SKILLS.map(function () { return 0; });
+    D.pConfirm = 0;
+    $('#pBtn').classList.remove('confirm');
+    logMsg('환생 · 코어 +' + gain + ' (총 ' + D.cores + ')');
+    tone(520, 0.4, 'triangle', 0.04, 1400);
+    spawnEnemy();
+    refresh(true); save();
+    return true;
+  }
+
+  /* ── 업데이트 ───────────────────────────────────────── */
+  let uiT = 0;
+  function update(dt) {
+    if (D.frozen) return;
+    if (!D.enemy) spawnEnemy();
+
+    // 쿨타임/버프
+    for (let i = 0; i < D.skills.length; i++) D.skills[i] = Math.max(0, D.skills[i] - dt);
+    D.buffs.click = Math.max(0, D.buffs.click - dt);
+    D.buffs.dps = Math.max(0, D.buffs.dps - dt);
+
+    // DPS
+    const d = dps() * dt;
+    if (d > 0 && D.enemy) damage(d);
+
+    // 보스 타이머
+    if (D.enemy && D.enemy.boss) {
+      D.enemy.timer -= dt;
+      if (D.enemy.timer <= 0) {
+        logMsg('보스 도주 · 웨이브 리셋');
+        tone(120, 0.5, 'sawtooth', 0.045, 50);
+        D.enemy = null; D.wave = 1; spawnEnemy();
+      }
+    }
+
+    D.saveT += dt;
+    if (D.saveT > 3) { D.saveT = 0; save(); }
+
+    uiT += dt;
+    if (uiT > 0.1) { uiT = 0; refresh(false); }
+  }
+
+  /* ── UI ─────────────────────────────────────────────── */
+  function refresh(force) {
+    const e = D.enemy;
+    if (e) {
+      const pct = clamp(e.hp / e.max, 0, 1);
+      $('#eHP').style.width = (pct * 100) + '%';
+      $('#ehpTxt').textContent = fmt(Math.max(0, e.hp)) + ' / ' + fmt(e.max);
+      $('#eName').textContent = e.boss ? 'BOSS · ' + e.name : e.name;
+      $('#eIcon').textContent = GLYPHS[(D.stage - 1) % GLYPHS.length];
+      $('#eIcon').style.color = e.boss ? '#ff5470' : '';
+      $('#eTimer').classList.toggle('hidden', !e.boss);
+      if (e.boss) {
+        $('#eTimer').textContent = 'TIMED ' + e.timer.toFixed(1) + 's';
+        $('#eTimer').classList.toggle('warn', e.timer < 8);
+      }
+    }
+    $('#stageTxt').textContent = 'STAGE ' + D.stage;
+    $('#waveTxt').textContent = 'WAVE ' + D.wave + ' / 10';
+    $('#coresTxt').textContent = 'CORE ' + D.cores + ' (+' + Math.round(D.cores * 10) + '%)';
+    $('#dpsTxt').textContent = fmt(dps());
+    $('#clickTxt').textContent = fmt(clickDamage());
+    $('#critTxt').textContent = Math.round(critChance() * 100) + '%';
+    $('#hDmg').textContent = 'DMG ' + fmt(clickDamage()) + (D.buffs.click > 0 ? ' · OVERLOAD' : '');
+    $('#meta').textContent = 'STAGE ' + D.stage + ' · GOLD ' + fmt(D.gold);
+
+    document.querySelectorAll('.upg').forEach(function (row) {
+      const k = row.getAttribute('data-key');
+      const c = costOf(k);
+      const b = row.querySelector('.ub');
+      b.textContent = fmt(c) + 'G';
+      b.disabled = D.gold < c;
+      row.querySelector('em').textContent = 'Lv.' + D.up[k];
+    });
+
+    document.querySelectorAll('.skill').forEach(function (el, i) {
+      const s = SKILLS[i], cd = D.skills[i];
+      const fill = el.querySelector('i');
+      fill.style.height = (cd / s.cd * 100) + '%';
+      el.classList.toggle('cd', cd > 0);
+      el.classList.toggle('ready', cd <= 0);
+      el.classList.toggle('active', (i === 1 && D.buffs.click > 0) || (i === 2 && D.buffs.dps > 0));
+      el.querySelector('span').textContent = cd > 0 ? cd.toFixed(0) + 's' : s.short;
+    });
+
+    const gain = prestigeGain();
+    const can = D.stage >= 10;
+    $('#pBtn').disabled = !can;
+    $('#pBtn').textContent = can ? (D.pConfirm ? '정말?' : '환생 +' + gain) : '잠김';
+    if (!D.pConfirm) {
+      $('#pDesc').textContent = can ? '코어 +' + gain + ' · 영구 피해 +' + Math.round((D.cores + gain) * 10) + '%' : 'STAGE 10 도달 시 해금 · 코어로 영구 피해 증가';
+    }
+  }
+
+  function buildUi() {
+    $('#upgList').innerHTML = Object.keys(UPGRADES).map(function (k) {
+      const u = UPGRADES[k];
+      return '<div class="upg" data-key="' + k + '">' +
+        '<div class="ui">' + u.icon + '</div>' +
+        '<div class="ut"><b>' + u.name + ' <em>Lv.0</em></b><span>' + u.desc + '</span></div>' +
+        '<button class="ub" data-buy="' + k + '">0G</button></div>';
+    }).join('');
+    $('#skills').innerHTML = SKILLS.map(function (s, i) {
+      return '<button class="skill" data-skill="' + i + '"><i></i><b>' + s.name + '</b><span>' + s.short + '</span></button>';
+    }).join('');
+
+    document.querySelectorAll('[data-buy]').forEach(function (b) {
+      b.addEventListener('click', function () { buy(b.getAttribute('data-buy')); });
+    });
+    document.querySelectorAll('[data-skill]').forEach(function (b) {
+      b.addEventListener('click', function () { audio(); useSkill(parseInt(b.getAttribute('data-skill'), 10)); });
+    });
+  }
+
+  /* ── 입력 ───────────────────────────────────────────── */
+  $('#hitBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); audio(); doClick(); });
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); audio(); doClick(); }
+    else if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+      const i = parseInt(e.key, 10) - 1;
+      if (i < 4) { audio(); useSkill(i); }
+    }
+  });
+  $('#pBtn').addEventListener('click', function (e) { e.preventDefault(); prestige(); });
+  $('#menuBtn').addEventListener('click', function () { $('#info').classList.remove('hidden'); });
+  $('#closeInfo').addEventListener('click', function () { $('#info').classList.add('hidden'); });
+  window.addEventListener('beforeunload', save);
+
+  /* ── 루프 ───────────────────────────────────────────── */
+  let lastT = 0;
+  function tick(t) {
+    requestAnimationFrame(tick);
+    if (!lastT) lastT = t;
+    let dt = (t - lastT) / 1000; lastT = t;
+    if (!D.frozen) update(clamp(dt, 0, 0.1));
+  }
+
+  /* ── 검증 훅 ────────────────────────────────────────── */
+  window.HI = {
+    dev: {
+      state: function () {
+        return {
+          stage: D.stage, wave: D.wave, gold: Math.floor(D.gold), cores: D.cores, kills: D.kills,
+          up: Object.assign({}, D.up), enemy: D.enemy ? { hp: Math.round(D.enemy.hp), max: D.enemy.max, boss: D.enemy.boss, timer: +D.enemy.timer.toFixed(1) } : null,
+          dps: +dps().toFixed(2), click: +clickDamage().toFixed(2), crit: +critChance().toFixed(2),
+          skills: D.skills.map(function (v) { return +v.toFixed(1); }), buffs: Object.assign({}, D.buffs),
+          clicks: D.clicks, saved: JSON.parse(localStorage.getItem('hi_save') || 'null')
+        };
+      },
+      click: function (n) { for (let i = 0; i < (n || 1); i++) doClick(); },
+      freeze: function (v) { D.frozen = !!v; },
+      buy: buy,
+      cost: costOf,
+      useSkill: useSkill,
+      step: function (sec) {
+        let left = sec;
+        while (left > 0) { const d = Math.min(0.05, left); update(d); left -= d; }
+        refresh(true);
+      },
+      gold: function (n) { D.gold += n; refresh(true); },
+      setStage: function (s, w) { D.stage = s; D.wave = w || 1; D.enemy = null; spawnEnemy(); refresh(true); },
+      reset: function () {
+        D.stage = 1; D.wave = 1; D.gold = 0; D.cores = 0; D.kills = 0; D.clicks = 0;
+        Object.keys(D.up).forEach(function (k) { D.up[k] = 0; });
+        D.skills = SKILLS.map(function () { return 0; });
+        D.buffs.click = 0; D.buffs.dps = 0;
+        D.enemy = null; spawnEnemy(); refresh(true);
+      },
+      save: save
+    }
+  };
+
+  /* ── 시작 ───────────────────────────────────────────── */
+  buildUi();
+  const loaded = load();
+  spawnEnemy();
+  refresh(true);
+  if (loaded) logMsg('저장된 진행을 불러왔다 · STAGE ' + D.stage);
+  else logMsg('STAGE 1 · 첫 침식체가 나타났다');
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>

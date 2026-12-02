@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08050e">
+<meta name="description" content="《다윈의 대죄》 웹 TRPG — 지옥을 걷는 인터랙티브 시나리오">
+<title>《다윈의 대죄》 // WEB TRPG</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308050e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ffd166' stroke-width='2'/%3E%3Cpath d='M11 16h10M16 11v10' stroke='%23a06cff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08050e; --panel:#120b1c; --panel2:#170e24; --line:rgba(190,150,90,.18);
+  --ink:#f3ead9; --dim:#a3937c; --gold:#ffd166; --amber:#ff9f1c; --vio:#a06cff; --cyan:#54e0ff; --red:#ff5c6e; --green:#7dffb8;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",monospace;
+}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"Pretendard","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% -10%,rgba(120,70,200,.22),transparent 70%),
+    radial-gradient(ellipse 60% 40% at 90% 110%,rgba(255,150,40,.09),transparent 70%),
+    var(--bg)}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);
+  background:rgba(8,5,14,.85);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:8}
+.brand{font:800 11px var(--mono);letter-spacing:.1em;white-space:nowrap;color:#ffe9c4}
+.brand b{margin-left:7px;font-size:8px;letter-spacing:.2em;color:var(--vio)}
+.meta{flex:1;text-align:center;font:600 8.5px var(--mono);letter-spacing:.18em;color:#8a7a90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menubtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:rgba(26,16,34,.9);
+  color:#e6d3b0;font:700 15px var(--mono);cursor:pointer;line-height:1}
+
+/* ── 레이아웃 ─────────────────────────────── */
+#game{flex:1;min-height:0;display:flex;gap:10px;padding:10px;max-width:1100px;width:100%;margin:0 auto;overflow:hidden}
+.status{flex:0 0 252px;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+#story{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+
+/* ── 캐릭터 ───────────────────────────────── */
+.card{border:1px solid var(--line);border-radius:14px;padding:11px 12px;background:linear-gradient(165deg,rgba(26,16,36,.92),rgba(10,6,16,.94))}
+.who{display:flex;align-items:center;gap:9px}
+.avatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;
+  background:radial-gradient(circle at 40% 35%,rgba(160,108,255,.35),rgba(12,8,20,.9));border:1px solid rgba(160,108,255,.4);color:#e6d6ff}
+.who b{display:block;font:800 12px var(--mono);letter-spacing:.04em;color:#fff4dd}
+.who span{font:600 8px var(--mono);letter-spacing:.1em;color:#9c8aa8}
+.hpwrap{margin-top:9px}
+.hpbar{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.06);overflow:hidden;border:1px solid rgba(255,255,255,.07)}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5c6e,#ff9f1c);transition:width .25s}
+.hpbar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 8px var(--mono);color:#fff;text-shadow:0 1px 2px #000}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+.statgrid div{text-align:center;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:5px 2px;background:rgba(255,255,255,.03)}
+.statgrid span{display:block;font:600 7px var(--mono);letter-spacing:.14em;color:#93809c}
+.statgrid b{display:block;font:800 13px var(--mono);color:#ffe6b8;margin-top:2px}
+.resline{display:flex;justify-content:space-between;margin-top:8px;font:700 8.5px var(--mono);letter-spacing:.05em;color:#a3937c}
+.resline b{color:var(--gold)}
+.sec{margin-top:10px;font:700 7.5px var(--mono);letter-spacing:.2em;color:#8d7a92}
+.powers{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.power{font:700 8px var(--mono);padding:3px 7px;border-radius:99px;border:1px solid rgba(255,209,102,.4);
+  background:rgba(255,209,102,.1);color:#ffe6a8}
+.power.none{opacity:.4;border-color:rgba(255,255,255,.14);background:none;color:#8a7a90}
+.inv{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.item{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.025);font:600 8.5px var(--mono);color:#d8c8e6}
+.item b{font-weight:800;color:#ffe6b8;white-space:nowrap;flex:0 0 auto}
+.item .inote{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.55;font-size:7.5px}
+.item .use{flex:0 0 auto;margin-left:auto;padding:3px 7px;border-radius:6px;border:1px solid rgba(125,255,184,.4);
+  background:rgba(30,70,50,.6);color:#bfffd9;font:700 7.5px var(--mono);cursor:pointer;min-width:28px}
+.item .use:disabled{opacity:.3;border-color:rgba(255,255,255,.15);color:#8a7a90;background:none;cursor:default}
+.empty{font:600 8px var(--mono);color:#7a6a80;padding:3px 0}
+
+/* ── 이야기 ───────────────────────────────── */
+.zone{flex:1;min-height:0;overflow-y:auto;border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(170deg,rgba(24,15,34,.94),rgba(9,6,14,.96));padding:14px 15px}
+.zcode{font:700 8px var(--mono);letter-spacing:.24em;color:var(--vio)}
+.zname{font:900 19px var(--mono);letter-spacing:.02em;color:#fff3da;margin-top:3px;line-height:1.25}
+.zname .un{color:#8e7f96;font-size:14px}
+.zdesc{margin-top:10px;font-size:12px;line-height:1.85;color:#c3b3c9;word-break:keep-all}
+.res{margin-top:10px;padding:9px 11px;border-left:2px solid var(--gold);border-radius:0 8px 8px 0;
+  background:rgba(255,209,102,.06);font-size:11.5px;line-height:1.75;color:#f0dfc1;word-break:keep-all}
+.res.bad{border-color:var(--red);background:rgba(255,92,110,.07);color:#ffd6da}
+.res.good{border-color:var(--green);background:rgba(125,255,184,.06);color:#d3ffe6}
+.actions{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.act{width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(160,140,220,.22);
+  background:linear-gradient(100deg,rgba(38,24,54,.9),rgba(18,11,26,.9));color:#ecdcf4;cursor:pointer;
+  font:700 10.5px var(--mono);letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.act:hover{border-color:rgba(255,209,102,.5)}
+.act:active{transform:translateY(1px)}
+.act i{font-style:normal;font-size:11px;color:var(--gold);flex:0 0 auto}
+.act small{margin-left:auto;font:600 7.5px var(--mono);color:#8d7a9a;letter-spacing:.04em}
+.act:disabled{opacity:.4;cursor:default}
+.act .tag2{font:700 7px var(--mono);padding:2px 5px;border-radius:4px;background:rgba(160,108,255,.18);color:#d7bcff}
+
+/* ── 이동 ─────────────────────────────────── */
+.moves{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.movelbl{width:100%;font:700 7.5px var(--mono);letter-spacing:.2em;color:#8d7a92;margin-bottom:1px}
+.mv{flex:1 1 45%;min-width:0;text-align:left;padding:8px 10px;border-radius:9px;border:1px solid rgba(84,224,255,.18);
+  background:rgba(10,26,32,.6);color:#c9eef7;font:700 9px var(--mono);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv:hover{border-color:rgba(84,224,255,.5)}
+.mv span{display:block;font-weight:600;font-size:7.5px;color:#7fa8b4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv.seen{border-color:rgba(255,209,102,.24);background:rgba(30,22,14,.6);color:#f0dcc0}
+.mv.seen span{color:#a08a6e}
+
+/* ── 전투 ─────────────────────────────────── */
+.combat{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;border:1px solid rgba(255,92,110,.32);
+  border-radius:14px;padding:13px 14px;background:linear-gradient(170deg,rgba(40,14,24,.95),rgba(10,5,12,.97));overflow-y:auto}
+.combat.hidden{display:none}
+.zone.hidden{display:none}
+.actions.hidden{display:none}
+.moves.hidden{display:none}
+.cname{font:900 15px var(--mono);color:#ffd6da;letter-spacing:.03em}
+.chpbar{position:relative;height:12px;margin-top:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.chpbar i{display:block;height:100%;background:linear-gradient(90deg,#ff5c6e,#a06cff)}
+.chpbar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 7.5px var(--mono);color:#fff}
+.clog{font:600 9.5px/1.8 var(--mono);color:#cdb9c9;margin-top:8px;max-height:120px;overflow-y:auto;white-space:pre-wrap}
+.cacts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+.cact{padding:9px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(40,26,44,.9);
+  color:#f0dfe8;font:800 9px var(--mono);cursor:pointer}
+.cact.main{grid-column:span 2;border-color:rgba(255,92,110,.5);background:linear-gradient(100deg,rgba(120,30,50,.8),rgba(60,20,40,.9))}
+.cact:disabled{opacity:.4}
+
+/* ── 로그 ─────────────────────────────────── */
+.logbox{flex:0 0 auto;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:rgba(10,6,16,.7);padding:6px 10px}
+.loghead{font:700 7px var(--mono);letter-spacing:.22em;color:#7a6a80}
+.log{margin-top:3px;height:34px;overflow-y:auto;font:600 8.5px/1.6 var(--mono);color:#9b8aa4;white-space:pre-wrap}
+
+/* ── 주사위 ───────────────────────────────── */
+.dice{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,2,8,.72);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.dice.hidden{display:none}
+.dicebox{text-align:center;padding:22px 28px;border:1px solid rgba(255,209,102,.3);border-radius:18px;
+  background:linear-gradient(165deg,rgba(30,18,40,.98),rgba(8,5,12,.99));box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.dicepair{display:flex;gap:14px;justify-content:center}
+.die{width:58px;height:58px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font:900 26px var(--mono);color:#1a0f06;background:linear-gradient(150deg,#ffe6a8,#ffb347);
+  box-shadow:0 6px 18px rgba(255,159,28,.3),inset 0 -4px 0 rgba(120,60,0,.25)}
+.die.roll{animation:droll .18s infinite}
+@keyframes droll{0%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-2px)}100%{transform:rotate(-4deg)}}
+.dicetxt{margin-top:12px;font:800 11px var(--mono);letter-spacing:.1em;color:#ffe6a8}
+.dicetxt.ok{color:var(--green)}
+.dicetxt.no{color:var(--red)}
+
+/* ── 오버레이 ─────────────────────────────── */
+.overlay{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(40,16,60,.8),rgba(3,2,7,.96));
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);overflow-y:auto}
+.overlay.hidden{display:none}
+.panel{width:min(430px,100%);border:1px solid rgba(255,209,102,.26);border-radius:18px;padding:22px 20px;text-align:center;
+  background:linear-gradient(165deg,rgba(28,17,38,.98),rgba(7,4,11,.99));box-shadow:0 24px 70px rgba(0,0,0,.7)}
+.panel.wide{width:min(560px,100%)}
+.kicker{font:700 8px var(--mono);letter-spacing:.4em;color:var(--gold)}
+h1{margin:10px 0 0;font:900 clamp(28px,7.6vw,44px)/1 var(--mono);letter-spacing:.02em}
+h1 span{display:block;color:#fff4dc;text-shadow:0 0 22px rgba(255,159,28,.55)}
+h1 em{display:block;font-style:normal;color:var(--vio);font-size:.4em;letter-spacing:.3em;margin-top:8px}
+h2{margin:8px 0 0;font:900 20px var(--mono);letter-spacing:.04em;color:#fff3da}
+.tag{margin:13px auto 0;max-width:440px;font-size:12px;line-height:1.8;color:#bdaec4;word-break:keep-all}
+.startinfo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:16px}
+.startinfo div{min-width:66px;padding:6px 8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.03)}
+.startinfo span{display:block;font:600 7px var(--mono);letter-spacing:.14em;color:#8d7a92}
+.startinfo b{display:block;font:800 10px var(--mono);color:#ffe6b8;margin-top:2px}
+.starthint{margin-top:13px;font:600 8.5px var(--mono);letter-spacing:.04em;color:#9c8aa8}
+.warnline{margin-top:14px;font:600 7.5px var(--mono);letter-spacing:.02em;color:#6f6076;line-height:1.6}
+.rowbtns{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(30,20,40,.9);
+  color:#f0e2f6;font:700 10.5px var(--mono);letter-spacing:.06em;cursor:pointer}
+.btn.primary{background:linear-gradient(100deg,#ffb347,#ffd166 60%,#fff0c4);color:#1a0d04;border-color:transparent;
+  box-shadow:0 0 24px rgba(255,180,70,.32)}
+.btn:disabled{opacity:.35;cursor:default}
+.helplist{margin-top:12px;text-align:left;display:flex;flex-direction:column;gap:7px}
+.helplist p{margin:0;font-size:10.5px;line-height:1.7;color:#c3b3c9}
+.helplist b{color:var(--gold);font-family:var(--mono);font-size:9px;letter-spacing:.06em;margin-right:5px}
+
+/* ── 모바일 ───────────────────────────────── */
+@media (max-width:720px){
+  #game{flex-direction:column;padding:7px;gap:6px}
+  .status{flex:0 0 auto;overflow:visible;display:block}
+  .status .card{padding:7px 9px}
+  .who{gap:7px}
+  .avatar{width:30px;height:30px;font-size:15px;border-radius:8px}
+  .who b{font-size:10.5px}
+  .who span{font-size:7px}
+  .hpwrap{margin-top:6px}
+  .statgrid{grid-template-columns:repeat(5,1fr);margin-top:6px;gap:4px}
+  .statgrid div{padding:3px 1px}
+  .statgrid b{font-size:11px}
+  .resline{margin-top:6px}
+  .sec{margin-top:6px;font-size:6.5px}
+  .inv{display:none;max-height:62px;overflow-y:auto;flex-direction:row;flex-wrap:wrap}
+  .inv.open{display:flex}
+  .item{padding:3px 6px;font-size:7.5px}
+  .power{font-size:7px;padding:2px 6px}
+  #invToggle{display:none}
+  .zone{padding:11px 12px;margin-bottom:6px}
+  .zname{font-size:16px}
+  .zdesc{font-size:11px;line-height:1.75;margin-top:8px}
+  .res{font-size:10.5px}
+  .logbox{display:none}
+  .mv{flex:1 1 45%}
+  #game{display:block;overflow-y:auto;padding:7px;gap:0}
+  .status{display:block;margin-bottom:6px}
+  #story{display:block}
+  .actions{margin-bottom:6px}
+  .zone{overflow:visible;flex:none}
+}
+@media (max-height:660px){
+  .logbox{display:none}
+  .zdesc{line-height:1.65}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">《다윈의 대죄》<b>WEB TRPG</b></div>
+    <div class="meta" id="meta">S01 · 지옥</div>
+    <button class="menubtn" id="menuBtn" aria-label="메뉴">≡</button>
+  </header>
+
+  <div id="game">
+    <aside id="status" class="status"></aside>
+    <main id="story">
+      <div id="zone" class="zone"></div>
+      <div id="combat" class="combat hidden"></div>
+      <div id="actions" class="actions"></div>
+      <div id="moves" class="moves"></div>
+      <div class="logbox"><div class="loghead">기록</div><div id="log" class="log"></div></div>
+    </main>
+  </div>
+
+  <div id="dice" class="dice hidden">
+    <div class="dicebox">
+      <div class="dicepair"><div class="die" id="d1">?</div><div class="die" id="d2">?</div></div>
+      <div id="diceTxt" class="dicetxt">주사위</div>
+    </div>
+  </div>
+
+  <div id="modal" class="overlay hidden"><div class="panel" id="modalBody"></div></div>
+
+  <div id="start" class="overlay">
+    <div class="panel wide">
+      <div class="kicker">A FAN SCENARIO · INTERACTIVE</div>
+      <h1><span>다윈의 대죄</span><em>지옥을 걷는 TRPG</em></h1>
+      <p class="tag">말도 안 되는 이유로 죽어 지옥에 떨어진 엘프 '나리'. 일곱 마신의 힘을 모아 봉인된 문 앞에 서야 현세로 돌아갈 수 있다.</p>
+      <div class="startinfo">
+        <div><span>체력</span><b>18</b></div>
+        <div><span>근력</span><b>3</b></div>
+        <div><span>민첩</span><b>2</b></div>
+        <div><span>관찰</span><b>2</b></div>
+        <div><span>소지</span><b>신비한 과일</b></div>
+      </div>
+      <div class="starthint">2d6 + 능력치로 판정 · 선택과 주사위가 이야기를 바꾼다 · 자동 저장</div>
+      <div class="rowbtns">
+        <button class="btn primary" id="startNew">엘프 나리로 시작</button>
+        <button class="btn" id="startLoad">이어하기</button>
+      </div>
+      <div class="warnline">※ 이 작품은 팬 시나리오 《다윈의 대죄》의 설정을 바탕으로 만든 비공식 웹 게임입니다.</div>
+    </div>
+  </div>
+
+  <div id="help" class="overlay hidden">
+    <div class="panel">
+      <div class="kicker">SYSTEM</div>
+      <h2>진행 안내</h2>
+      <div class="helplist">
+        <p><b>판정</b> 2d6 + 근력/민첩/관찰 ≥ 난이도면 성공. 12는 대성공, 2는 대실패.</p>
+        <p><b>전투</b> 공격·회피·아이템·도망. 적의 방어보다 높게 굴리면 피해가 들어간다.</p>
+        <p><b>마신의 힘</b> 2개를 모으면 [E05] 봉인된 문이 열린다. 임무·설득·전투 어느 쪽으로도 얻을 수 있다.</p>
+        <p><b>저장</b> 모든 선택 뒤에 자동 저장. 진행은 이 브라우저에만 남는다.</p>
+      </div>
+      <div class="rowbtns">
+        <button class="btn primary" id="helpClose">닫기</button>
+        <button class="btn" id="helpReset">처음부터</button>
+      </div>
+    </div>
+  </div>
+</div>
+<noscript><div style="color:#cfe;font-family:monospace;padding:24px">이 게임은 JavaScript가 필요합니다.</div></noscript>
+<script>
+/* 《다윈의 대죄》 웹 TRPG — 지옥을 걷는 인터랙티브 시나리오
+ * 외부 라이브러리 없음. DOM 렌더 + 2d6 판정 + Web Audio.
+ */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const ri = (n) => 1 + Math.floor(Math.random() * n);
+
+  /* ── 사운드 ─────────────────────────────────────────── */
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let actx = null;
+  function audio() {
+    if (actx) return actx;
+    try { if (AC) actx = new AC(); } catch (e) { actx = null; }
+    return actx;
+  }
+  function tone(f, d, type, v, slide) {
+    const c = audio(); if (!c) return;
+    try {
+      if (c.state === 'suspended') c.resume().catch(function () {});
+      const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, n);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), n + d);
+      g.gain.setValueAtTime(v || 0.018, n); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+      o.connect(g); g.connect(c.destination); o.start(n); o.stop(n + d + 0.03);
+    } catch (e) {}
+  }
+
+  /* ── 아이템 / 적 ────────────────────────────────────── */
+  const ITEMS = {
+    T06: { name: '끈적임 막대', note: '대상을 붙잡는다' },
+    T09: { name: '신비한 과일', note: '먹으면 체력과 기운이 솟는다', use: 'fruit' },
+    T10: { name: '검은 탑의 파편', note: '흑마술의 매개' },
+    T11: { name: '망원경', note: '먼 곳을 본다' },
+    T12: { name: '흑마술 책', note: '저주와 검은 바위' },
+    T13: { name: '혈석', note: '지옥의 화폐', stack: true },
+    T14: { name: '물고기', note: '먹으면 조금 회복', use: 'fish' },
+    T15: { name: '용암석', note: '불을 피운다' },
+    T16: { name: '지옥의 장미', note: '불에 닿으면 폭발한다' },
+    T19: { name: '흐릿함의 바위', note: '약한 생물이 보지 못한다' },
+    T20: { name: '마법 등불', note: '뜨겁지 않은 빛' },
+    T21: { name: '광물 바위', note: '용암으로 제련할 수 있다' },
+    T22: { name: '포션', note: '체력을 6 회복한다', use: 'potion' },
+    T23: { name: '낚시꾼의 모자', note: '낚시 중 시선을 피한다' },
+    T24: { name: '신성한 단도', note: '언데드에게 강하다' },
+    T28: { name: '엮인 거미줄', note: '붙잡기와 함정' }
+  };
+  const ENEMIES = {
+    M01: { name: '구울', hp: 10, atk: 3, def: 7, undead: true, loot: { stones: 1 } },
+    M02: { name: '스켈레톤', hp: 12, atk: 4, def: 8, undead: true, loot: { stones: 1 }, winStat: 'str' },
+    M03: { name: '망령', hp: 9, atk: 4, def: 8, undead: true, loot: { stones: 1 } },
+    M05: { name: '용암 정령', hp: 14, atk: 5, def: 9, loot: { item: 'T15' } },
+    M10: { name: '바위 거미', hp: 13, atk: 4, def: 9, loot: { item: 'T21' } },
+    M13: { name: '장미룡', hp: 18, atk: 6, def: 10, loot: { stones: 2 } },
+    N05: { name: '해골 문지기', hp: 16, atk: 5, def: 9, undead: true, loot: { stones: 2 } },
+    G04: { name: '래비언', hp: 22, atk: 6, def: 10, loot: { stones: 3 } },
+    G05: { name: '분노의 마신', hp: 26, atk: 7, def: 11, loot: { stones: 4 }, winFlag: 'powerG05', winPower: 'G05' },
+    G07: { name: '색욕의 마신', hp: 24, atk: 6, def: 10, loot: { stones: 4 }, winPower: 'G07' },
+    G09: { name: '식탐의 마신', hp: 22, atk: 6, def: 10, loot: { stones: 3 }, winPower: 'G09' },
+    G11: { name: '질투의 마신', hp: 30, atk: 8, def: 12, loot: { stones: 5 }, winPower: 'G11' },
+    G13: { name: '탐욕의 마신', hp: 28, atk: 7, def: 11, loot: { stones: 5 }, winPower: 'G13' },
+    BOSS: { name: '대악마', hp: 60, atk: 9, def: 12, winFlag: 'ending' }
+  };
+  const POWER_NAMES = {
+    G01: '교만', G03: '나태', G05: '분노', G07: '색욕', G09: '식탐', G11: '질투', G13: '탐욕'
+  };
+  const STAT_NAMES = { str: '근력', agi: '민첩', obs: '관찰' };
+
+  /* ── 상태 ───────────────────────────────────────────── */
+  let P = null, COMBAT = null, BUSY = false, FORCE = null, FAST = false;
+  let LOG = [], RESULT = null;
+
+  function newPlayer() {
+    return {
+      name: '나리', race: '엘프', cls: '방랑자',
+      hp: 18, maxHp: 18, str: 3, agi: 2, obs: 2,
+      stones: 0, items: ['T09'], powers: [], flags: {}, visited: { F22: true },
+      zone: 'F22', deaths: 0
+    };
+  }
+
+  function save() {
+    try {
+      localStorage.setItem('dw_save_v1', JSON.stringify({
+        v: 1, p: P, log: LOG.slice(-24), t: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      const raw = localStorage.getItem('dw_save_v1');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      if (!s || !s.p) return false;
+      P = Object.assign(newPlayer(), s.p);
+      P.items = s.p.items || [];
+      P.powers = s.p.powers || [];
+      P.flags = s.p.flags || {};
+      P.visited = s.p.visited || {};
+      LOG = s.log || [];
+      if (!Z[P.zone]) P.zone = 'F22';
+      P.visited[P.zone] = true;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  const A = {
+    has: function (k) { return !!P.flags[k]; },
+    flag: function (k, v) { P.flags[k] = v === undefined ? true : v; },
+    item: function (id) { if (!P.items.includes(id)) { P.items.push(id); logMsg('아이템 획득 · ' + ITEMS[id].name); } },
+    hasItem: function (id) { return P.items.includes(id); },
+    take: function (id) { const i = P.items.indexOf(id); if (i >= 0) P.items.splice(i, 1); },
+    stone: function (n) { P.stones = Math.max(0, P.stones + n); },
+    hurt: function (n) { P.hp = Math.max(0, P.hp - n); if (P.hp <= 0) death(); },
+    heal: function (n) { P.hp = Math.min(P.maxHp, P.hp + n); },
+    stat: function (k, n) { P[k] += n; },
+    power: function (id) {
+      if (P.powers.indexOf(id) >= 0) return false;
+      P.powers.push(id);
+      P.maxHp += 1; P.hp = Math.min(P.maxHp, P.hp + 4);
+      logMsg('마신의 힘을 얻었다 · ' + POWER_NAMES[id]);
+      return true;
+    },
+    log: function (t) { logMsg(t); },
+    goto: function (id) { P.zone = id; P.visited[id] = true; RESULT = null; },
+    combat: function (id) { startCombat(id); },
+    shop: function () { openShop(); }
+  };
+
+  function logMsg(t) {
+    LOG.push(t);
+    if (LOG.length > 60) LOG.shift();
+  }
+
+  /* ── 지역 데이터 ────────────────────────────────────── */
+  const Z = {
+    F22: {
+      name: '해골들의 마을 앞', code: 'F22', kind: '마을 입구',
+      hint: { F23: '돌담 너머 뼈 지붕들', F05: '바람이 부는 숲길', F24: '축축한 무덤 냄새' },
+      desc: '돌담이 앞을 가로막고, 담 너머에서 뼈가 부딪는 소리가 들린다. 입구에 검은 로브를 쓴 문지기가 낫을 세우고 서 있다. 바람은 뜨겁지 않은데도 뺨을 스치는 것이 이상하게 차갑다.',
+      acts: [
+        {
+          label: '돌담의 낮은 곳을 살핀다', check: { stat: 'obs', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.flag('sneak'); return '담장 아래로 낮게 무너진 틈을 찾았다. 소리 없이 마을로 들어갈 수 있겠다.'; }
+            a.hurt(2);
+            return '돌부리가 발등을 갈랐다. 문지기가 고개를 돌렸지만, 다행히 로브 그림자만 보았는지 다시 낫을 세웠다.';
+          }
+        },
+        {
+          label: '문지기에게 말을 건다', run: function (a) {
+            a.flag('met_guard');
+            a.log('해골 문지기와 조우');
+            return '문지기는 낫을 내리지 않았다. "마을 사람은 건드리지 마라. 원죄를 노리지도 마라." 그리고는 동쪽 사원과 서쪽 무덤가 이야기를 해주었다.';
+          }
+        }
+      ]
+    },
+    F23: {
+      name: '해골들의 마을', code: 'F23', kind: '마을',
+      hint: { F22: '돌담 입구', F24: '무덤가', F10: '멀리 보이는 석탑' },
+      desc: '뼈로 엮은 지붕 아래 해골들이 저마다의 일을 하고 있다. 광장 한가운데에는 검붉은 덩어리가 낮게 맥동하고, 그 앞을 지나는 이들은 저도 모르게 걸음을 고친다.',
+      acts: [
+        {
+          label: '광장의 원죄 덩어리를 본다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.flag('saw_sin'); a.log('원죄 덩어리 · 동화'); return '덩어리에 닿은 악한 마음이 그 자리에서 타 버렸다. 나쁜 짓은 하지 않는 게 좋겠다. 그런 생각이 이상하게 오래 남았다.'; }
+            a.hurt(2);
+            return '덩어리를 똑바로 본 순간 머릿속이 하얘졌다. 코에서 피가 한 방울 떨어졌다.';
+          }
+        },
+        {
+          label: '해골들과 잡담한다', run: function (a) {
+            a.flag('meditation'); a.heal(4);
+            return '해골들은 명상을 알려주었다. 충분히 쉬고 즐기면 영혼이 회복된다고 한다. 잠시 앉아 눈을 감았더니 몸이 조금 가벼워졌다.';
+          }
+        },
+        {
+          label: '해골 상점에서 물건을 고른다', run: function (a) { a.shop(); return '상점 주인이 사금과 혈석을 저울에 올렸다.'; }
+        }
+      ]
+    },
+    F24: {
+      name: '무덤가', code: 'F24', kind: '전투 훈련장',
+      hint: { F22: '마을 입구', F23: '해골 마을', F10: '석탑', F25: '메마른 땅' },
+      desc: '비슷한 돌무덤이 끝없이 늘어서 있다. 흙은 파여 있고, 몇몇 무덤에서는 뼈가 삐죽 나와 있다. 전투 훈련용으로 쓰이는 곳이라고 했다.',
+      acts: [
+        {
+          label: '스켈레톤과 겨뤄본다', combat: 'M02',
+          run: function (a) { return '스켈레톤이 낡은 검을 들어 올렸다. 훈련이라지만 봐주지는 않을 것 같다.'; }
+        },
+        {
+          label: '무덤을 뒤져본다', check: { stat: 'obs', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.stone(1); return '무덤 사이에서 혈석 한 개를 찾았다.'; }
+            a.hurt(2);
+            return '무너진 돌에 손등을 긁혔다. 쓸 만한 것은 없었다.';
+          }
+        }
+      ]
+    },
+    F10: {
+      name: '중앙 사원', code: 'F10', kind: '석탑',
+      hint: { F23: '마을', F24: '무덤가', F11: '사원 내부', F13: '축제 소리' },
+      desc: '마법으로 쌓았다는 거대한 석탑이 하늘을 찌른다. 바위틈에 검은 조각이 박혀 있고, 철문 너머에서는 낮게 울리는 소리가 새어 나온다.',
+      acts: [
+        {
+          label: '검은 탑의 파편을 캔다', check: { stat: 'str', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.item('T10'); return '바위를 쪼개 검은 파편을 얻었다. 손에 쥐면 아주 작게 울린다.'; }
+            a.hurt(2);
+            return '바위가 미동도 하지 않았다. 손바닥만 아팠다.';
+          }
+        },
+        {
+          label: '철문을 조용히 연다', check: { stat: 'agi', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.flag('temple_open'); return '경첩에 힘을 빼고 철문을 밀었다. 소리 없이 열렸다. 안쪽 계단이 보인다.'; }
+            a.combat('M01');
+            return '철문이 비명처럼 울었다. 어둠에서 구울이 튀어나왔다.';
+          }
+        }
+      ]
+    },
+    F11: {
+      name: '사원의 내부', code: 'F11', kind: '회랑',
+      hint: { F10: '철문', F12: '2층 대문' },
+      desc: '원형 계단이 위로 감긴다. 2층 대문 앞에 구울 두 마리가 등을 맞대고 서 있고, 대문에는 사령술과 흑마법의 문양이 새겨져 있다.',
+      acts: [
+        {
+          label: '구울을 피해 계단을 오른다', check: { stat: 'agi', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.flag('upper'); return '숨을 죽이고 난간 그림자로 붙었다. 구울들은 마지막 계단을 오르는 발소리를 듣지 못했다.'; }
+            a.combat('M01');
+            return '발밑에서 돌이 부서졌다. 구울이 고개를 돌렸다.';
+          }
+        },
+        {
+          label: '2층 대문의 문양을 살핀다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.item('T12'); return '문양은 흑마술의 매개를 요구한다. 틈에 끼인 책장을 빼내 흑마술 책을 얻었다.'; }
+            return '문양이 손끝에서 뜨거워졌다. 더 읽으면 안 될 것 같다.';
+          }
+        }
+      ]
+    },
+    F12: {
+      name: '사원의 도서관', code: 'F12', kind: '도서관',
+      hint: { F11: '회랑' },
+      desc: '책장이 천장까지 닿는다. 창으로 지옥의 지형이 보이고, 바닥에는 백골 사체가 책을 끌어안은 채 굳어 있다.',
+      acts: [
+        {
+          label: '책장에서 책을 꺼내 읽는다', run: function (a) {
+            a.flag('hints');
+            a.log('도서관 · 마신의 힌트를 읽었다');
+            return '“부정한 방법으로 저승에 온 자들은 마신의 힘을 얻어 저승의 커다란 문으로 나가야 한다.”\n' +
+              '이어서 일곱 줄이 적혀 있었다.\n' +
+              '· 제대로 된 죽음을 겪지 않은 자는 다시 죽어 마땅하다\n' +
+              '· 강 저 너머를 의심하지 마라\n' +
+              '· 두려워 말고 명예롭게 당당히 맞서 싸워라\n' +
+              '· 장미의 유혹은 향기에서 비롯된다\n' +
+              '· 모두가 즐기는 장소에는 먹거리가 필요하다\n' +
+              '· 깊은 용암 앞에 기도하라\n' +
+              '· 그 장소에서만 구할 수 있다면 가치 있는 물건이다';
+          }
+        },
+        {
+          label: '백골 사체를 뒤진다', check: { stat: 'obs', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.stone(2); a.item('T13'); return '사체의 품에서 혈석 두 개와 낡은 책 한 권이 나왔다.'; }
+            return '사체가 부스러져 버렸다. 쥐고 있던 것도 함께.';
+          }
+        },
+        {
+          label: '창가의 망원경을 챙긴다', run: function (a) { a.item('T11'); return '망원경을 챙겼다. 창밖으로 장미 정원과 용암의 바다가 보인다.'; }
+        }
+      ]
+    },
+    F13: {
+      name: '저주받은 축제', code: 'F13', kind: '환상',
+      hint: { F10: '사원', F14: '축제의 중심', F19: '장미 향' },
+      desc: '등불과 깃발이 늘어선 축제 거리. 사람들은 웃고 있지만 눈동자가 비어 있고, 질문을 던지면 아우성만 돌아온다. 가판대 위의 물건은 아무도 지키지 않는다.',
+      acts: [
+        {
+          label: '가판대에서 물건을 챙긴다', run: function (a) { a.item('T22'); return '포션 한 병을 챙겼다. 상인은 웃는 얼굴로 지나가는 사람을 향해 계속 손을 흔들고 있었다.'; }
+        },
+        {
+          label: '소음의 진원지를 찾는다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.flag('festival_core'); return '웃음소리와 음악이 한 방향으로 빨려 들어간다. 축제의 중심이 어디인지 알 것 같다.'; }
+            a.hurt(2);
+            return '아우성이 머릿속을 때렸다. 잠시 귀가 먹먹해졌다.';
+          }
+        },
+        {
+          label: '망령들과 어울린다', run: function (a) { a.heal(2); a.log('축제 · 동화'); return '껍데기 같은 사람들과 한바탕 돌았다. 이상하게 기분이 풀렸다. 이 지옥에 조금 익숙해진 느낌이다.'; }
+        }
+      ]
+    },
+    F14: {
+      name: '축제의 중심', code: 'F14', kind: '마신의 식탁',
+      hint: { F13: '축제 거리' },
+      desc: '긴 식탁 위로 음식이 끝없이 생성된다. 먹고 있는 것은 열 살쯤 된 꼬맹이의 형상. 입에 넣은 음식은 입안에서 모래로 부서진다.',
+      acts: [
+        {
+          label: '물고기를 조리해 바친다', need: function (p) { return p.items.indexOf('T14') >= 0; },
+          run: function (a) {
+            a.take('T14');
+            if (a.power('G09')) { a.log('식탐의 마신 · 권능 획득'); return '구운 물고기를 내밀자 꼬맹이가 처음으로 고개를 들었다. “맛있어. 너, 마음에 들어.” 배가 부풀 듯 힘이 흘러들었다.'; }
+            return '이미 식탐의 힘을 가지고 있다. 마신은 만족한 듯 웃기만 했다.';
+          }
+        },
+        {
+          label: '식탐의 마신에게 덤빈다', combat: 'G09',
+          run: function (a) { return '식탐의 마신이 식탁을 뒤엎었다. 그림자 손이 사방에서 뻗어온다.'; }
+        },
+        {
+          label: '허상 음식을 먹는다', run: function (a) { a.hurt(2); a.log('축제 · 동화'); return '씹는 순간 모래 맛이 퍼졌다. 배는 고프고 입안은 텁텁하다. 이상하게 이 맛이 익숙해진다.'; }
+        }
+      ]
+    },
+    F25: {
+      name: '메마른 땅', code: 'F25', kind: '분노의 성역',
+      hint: { F24: '무덤가', F33: '협곡', F32: '검은 숲' },
+      desc: '부서진 성전의 기둥만 남은 벌판. 발을 들이는 순간, 멀리서 거대한 그림자가 칼을 끌며 일어선다.',
+      acts: [
+        {
+          label: '정면으로 맞선다', check: { stat: 'str', diff: 10 },
+          run: function (a, ok) {
+            if (ok) {
+              if (a.power('G05')) { a.log('분노의 마신 · 권능 획득'); return '칼을 피하지 않고 받아냈다. 거인이 웃었다. “좋다. 겁쟁이가 아니군.” 그 인정이 힘이 되어 몸에 남았다.'; }
+              return '거인은 이미 내 힘을 인정했다. 고개를 끄덕이고 물러났다.';
+            }
+            a.hurt(6);
+            return '칼등에 나가떨어졌다. 거인은 비겁하다는 듯이 침을 뱉고 돌아섰다.';
+          }
+        },
+        {
+          label: '기둥 뒤로 숨는다', check: { stat: 'agi', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.hurt(3); return '기둥을 돌아 숨었다. 칼이 기둥을 갈라 파편이 쏟아졌다. 살아남았지만 등이 얼얼하다.'; }
+            a.hurt(8);
+            return '기둥이 두 동강 났다. 거인의 발에 걷어차여 굴렀다.';
+          }
+        }
+      ]
+    },
+    F33: {
+      name: '협곡', code: 'F33', kind: '바위 골짜기',
+      hint: { F25: '메마른 땅', F18: '물소리', F19: '장미 향' },
+      desc: '매끈한 바위 벽이 길을 좁힌다. 위쪽에는 거미줄이 천장처럼 드리워 있고, 바위 표면에는 광물이 반짝인다.',
+      acts: [
+        {
+          label: '광물 바위를 캐낸다', check: { stat: 'agi', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.item('T21'); return '미끄러운 벽을 타고 광물 바위를 떼어냈다. 용암에 넣으면 쓸 만한 쇠가 될 것이다.'; }
+            a.hurt(3);
+            return '바위가 부스러지며 발밑이 무너졌다. 가까스로 매달렸다.';
+          }
+        },
+        {
+          label: '거미줄 아래를 지난다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.flag('canyon_pass'); return '거미줄의 빈 곳을 짚어가며 빠져나왔다. 저 아래에서 다리가 여럿인 그림자가 지나갔다.'; }
+            a.combat('M10');
+            return '줄이 어깨에 붙었다. 바위 거미가 천장에서 내려온다.';
+          }
+        }
+      ]
+    },
+    F18: {
+      name: '물가', code: 'F18', kind: '검은 바다',
+      hint: { F33: '협곡', F15: '용암빛', F16: '경계선' },
+      desc: '잔잔한 검은 물이 해안을 핥는다. 물속 저 아래에 거대한 형체가 잠들어 있다는 이야기가 떠오른다.',
+      acts: [
+        {
+          label: '물을 마신다', once: true,
+          run: function (a) { a.heal(99); a.log('물가 · 동화'); return '차갑고 짠물이 목을 타고 넘어갔다. 상처가 아물고 머리가 맑아졌다. 이 지옥의 물이 몸에 스며드는 것 같다.'; }
+        },
+        {
+          label: '낚시한다', check: { stat: 'obs', diff: 8 },
+          run: function (a, ok) {
+            if (ok) { a.item('T14'); return '칼고기 한 마리를 건져 올렸다. 손목이 얼얼할 만큼 힘이 좋았다.'; }
+            return '한참을 기다렸지만 물속의 그림자만 지나갔다.';
+          }
+        }
+      ]
+    },
+    F15: {
+      name: '용암의 바다', code: 'F15', kind: '불의 바다',
+      hint: { F18: '물가', F16: '경계선', F17: '깊은 용암' },
+      desc: '액체 불이 물결친다. 숨이 막히는 열기지만 이상하게 땀은 나지 않는다. 멀리 굳은 용암의 길이 보인다.',
+      acts: [
+        {
+          label: '용암을 떠낸다', check: { stat: 'agi', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.item('T15'); return '녹아내린 바위를 그릇에 담아냈다. 식은 뒤에는 단단한 용암석이 될 것이다.'; }
+            a.hurt(4);
+            return '튀어 오른 불꽃이 팔을 스쳤다. 화상을 입었다.';
+          }
+        },
+        {
+          label: '용암 낚시를 한다', check: { stat: 'agi', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.item('T14'); return '화산어가 낚싯줄을 물었다. 뜨거운 비늘을 천으로 감싸 챙겼다.'; }
+            a.combat('M05');
+            return '낚싯줄이 당겨지더니 용암 정령이 솟아올랐다.';
+          }
+        }
+      ]
+    },
+    F17: {
+      name: '깊은 곳의 용암', code: 'F17', kind: '질투의 장소',
+      hint: { F15: '용암의 바다' },
+      desc: '용암이 유난히 깊고 조용하다. 판때기 위에 검게 그을린 조각이 놓여 있다. 누군가 여기에 무언가를 던진 흔적이다.',
+      acts: [
+        {
+          label: '용암에 물건을 던진다', need: function (p) { return p.items.length > 0; },
+          check: { stat: 'obs', diff: 10 },
+          run: function (a, ok) {
+            if (ok) {
+              if (a.power('G11')) { a.log('질투의 마신 · 권능 획득'); return '물건이 잠긴 자리에서 거대한 눈이 떠졌다. “물에 닿는 것을 견디지 못하는 자여. 네 몫을 가져가라.” 용암이 갈라지며 힘이 올라왔다.'; }
+              return '용암은 조용하다. 이미 이곳의 힘은 내 것이다.';
+            }
+            a.hurt(7);
+            return '용암이 솟구쳐 팔을 삼킬 뻔했다. 겨우 빼냈지만 살갗이 벗겨졌다.';
+          }
+        },
+        {
+          label: '용암 속에 손을 넣는다', run: function (a) {
+            a.hurt(6);
+            if (a.power('G11')) return '손이 타는 줄 알았는데, 용암이 손가락 사이로 비켜났다. 질투의 힘이 내 안으로 스며들었다.';
+            return '용암이 손을 밀어냈다. 이미 힘은 내 것이었다.';
+          }
+        }
+      ]
+    },
+    F16: {
+      name: '바다와 용암의 경계선', code: 'F16', kind: '굳은 용암길',
+      hint: { F15: '용암', F18: '물가', F26: '낚시터' },
+      desc: '얇고 울퉁불퉁한 굳은 용암이 바다로 이어진 길을 만든다. 양쪽으로 불과 물이 부딪혀 김이 피어오른다.',
+      acts: [
+        {
+          label: '파도에 몸을 맡긴다', run: function (a) {
+            a.goto('F26'); a.hurt(2);
+            return '발을 헛디뎠다. 파도가 몸을 집어 삼키더니 정신을 차려 보니 낯선 낚시터에 밀려와 있었다.';
+          }
+        },
+        {
+          label: '경계에서 낚시한다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.item('T14'); return '경계의 물고기는 반쯤 불에 익어 있었다. 그래도 먹을 수는 있겠다.'; }
+            return '줄이 끊어졌다. 이쪽 물은 낚시에 적합하지 않다.';
+          }
+        }
+      ]
+    },
+    F26: {
+      name: '낚시터', code: 'F26', kind: '나태의 오두막',
+      hint: { F16: '경계선', F27: '강 건너' },
+      desc: '오두막 하나와 낡은 나무 부두. 오두막 안에서 누군가 깊이 잠들어 있다. 바닷물은 마시면 나른해진다고 했다.',
+      acts: [
+        {
+          label: '오두막 구석의 낚싯대를 챙긴다', run: function (a) { a.item('T23'); return '낚시꾼의 모자를 썼다. 챙이 넓어 눈과 이마가 가려진다. 낚싯대도 챙겼다.'; }
+        },
+        {
+          label: '잠든 자를 기다린다', run: function (a) {
+            a.flag('boat'); a.goto('F27');
+            return '한참을 기다리자 잠든 자가 몸을 뒤척이더니 손을 흔들었다. 부두의 배가 스스로 움직여 강을 건넜다. 눈을 뜨니 무인도였다.';
+          }
+        }
+      ]
+    },
+    F27: {
+      name: '무인도', code: 'F27', kind: '숨겨진 섬',
+      hint: { F26: '낚시터' },
+      desc: '돗자리와 파라솔, 상자 하나. 마법 하나 없는 편안한 섬이다. 파도 소리만 들린다.',
+      onEnter: function (a) {
+        if (a.power('G03')) { a.log('나태의 마신 · 권능 획득'); return '상자 위에 정어리 파이가 놓여 있었다. 한 입 베어 물자 온몸의 긴장이 풀렸다. 나태의 힘이 스며들었다.'; }
+        return '섬은 여전히 조용하다.';
+      },
+      acts: [
+        { label: '돗자리에 눕는다', run: function (a) { a.heal(6); return '파도 소리를 들으며 누웠다. 지옥에 와서 처음으로 아무것도 하지 않았다.'; } }
+      ]
+    },
+    F19: {
+      name: '장미 정원', code: 'F19', kind: '향기의 미로',
+      hint: { F13: '축제', F33: '협곡', F20: '탑' },
+      desc: '사람 키보다 높은 장미벽이 미로를 만든다. 향이 지나치게 달콤해서 숨을 쉴 때마다 머리가 어지럽다. 어딘가에서 불씨 냄새가 나면 안 될 것 같다.',
+      acts: [
+        {
+          label: '향을 참고 미로를 걷는다', check: { stat: 'obs', diff: 10 },
+          run: function (a, ok) {
+            if (ok) { a.flag('rose_pass'); return '장미가 피는 방향과 바람의 결을 따라 걸었다. 미로의 출구가 보인다.'; }
+            a.hurt(4);
+            return '같은 자리를 세 번 돌았다. 향에 취해 토할 것 같다.';
+          }
+        },
+        {
+          label: '장미 줄기를 자른다', run: function (a) { a.item('T16'); a.hurt(2); return '가시가 손바닥을 찔렀지만 지옥의 장미 한 송이를 얻었다. 불에 닿으면 터진다고 했다.'; }
+        },
+        {
+          label: '횃불을 꺼낸다', run: function (a) {
+            a.hurt(12);
+            return '향이 불꽃에 닿는 순간 정원이 통째로 터졌다. 충격에 몸이 날아갔다. 정신을 차려 보니 정원은 불타고 있었다.';
+          }
+        }
+      ]
+    },
+    F20: {
+      name: '장미의 탑', code: 'F20', kind: '안개 탑',
+      hint: { F19: '정원', F21: '탑 내부', E05: '검은 문' },
+      desc: '안개에 가린 거대한 탑. 아래쪽 거대한 문은 잠겨 있지 않다. 옆으로 장미 줄기가 창문까지 이어진다.',
+      acts: [
+        { label: '거대한 문을 연다', run: function (a) { a.goto('F21'); return '문이 가볍게 열렸다. 안쪽에서 달콤하고 낯선 향이 흘러나온다.'; } }
+      ]
+    },
+    F21: {
+      name: '장미의 탑 내부', code: 'F21', kind: '색욕의 연구실',
+      hint: { F20: '탑 입구' },
+      desc: '마도구와 책이 어지럽게 널려 있고, 1.5미터쯤 되는 거대한 수정이 낮게 울린다. 향기가 몸속에 스며드는 것 같다. 바닥에는 거대한 마법진이 그려져 있다.',
+      acts: [
+        {
+          label: '어질러진 마도구를 정리한다', check: { stat: 'obs', diff: 10 },
+          run: function (a, ok) {
+            if (ok) {
+              if (a.power('G07')) { a.log('색욕의 마신 · 권능 획득'); return '숨을 참고 책과 마도구를 제자리에 돌려놓았다. 등 뒤에서 박수가 들렸다. “방청소 하나는 잘하네.” 색욕의 힘이 손목에 감겼다.'; }
+              return '방은 이미 정리되어 있다. 마신은 만족한 듯 웃었다.';
+            }
+            a.hurt(3);
+            return '마도구가 손에서 미끄러져 깨졌다. 향이 짙어지며 머리가 핑 돌았다.';
+          }
+        },
+        {
+          label: '거대한 수정을 살핀다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.stone(2); return '수정 틈에 박힌 혈석 두 개를 빼냈다. 수정이 낮게 울었다.'; }
+            a.hurt(3);
+            return '수정이 손끝을 튕겨냈다. 손가락이 저리다.';
+          }
+        },
+        { label: '색욕의 마신과 싸운다', combat: 'G07', run: function (a) { return '거대한 수정이 갈라지며 마신의 형체가 드러났다.'; } }
+      ]
+    },
+    F32: {
+      name: '검은 숲', code: 'F32', kind: '침엽수 숲',
+      hint: { F25: '메마른 땅', F30: '첨탑', F28: '동굴' },
+      desc: '검은 침엽수가 빽빽하다. 나무껍질은 종이처럼 얇게 벗겨지고, 깊은 곳에서 목공 소리가 들린다.',
+      acts: [
+        {
+          label: '목수의 캠프를 찾아간다', check: { stat: 'obs', diff: 9 },
+          run: function (a, ok) {
+            if (ok) { a.flag('carpenter'); a.heal(3); return '꼽추 목수가 나무를 깎고 있었다. 잠시 쉬어 가라며 그루터기를 내주었다.'; }
+            return '소리만 따라가다 같은 나무를 네 번 만났다.';
+          }
+        },
+        { label: '나무를 벤다', check: { stat: 'str', diff: 8 }, run: function (a, ok) { if (ok) { a.item('T21'); return '단단한 나무를 베어 광물 바위와 함께 쓸 만한 재료를 얻었다.'; } a.hurt(2); return '나무가 미동도 하지 않았다. 손바닥이 아프다.'; } }
+      ]
+    },
+    F30: {
+      name: '탐욕의 첨탑', code: 'F30', kind: '중압의 탑',
+      hint: { F32: '검은 숲', F31: '탑 내부', E05: '검은 문' },
+      desc: '건물 자체가 마나를 뿜는다. 가까이 가면 숨이 눌린다. 철문은 잠겨 있지 않고, 안쪽 계단이 위로 이어진다.',
+      acts: [
+        { label: '계단을 오른다', run: function (a) { a.goto('F31'); return '계단을 오를수록 공기가 무거워진다.'; } }
+      ]
+    },
+    F31: {
+      name: '탐욕의 첨탑 내부', code: 'F31', kind: '재보의 방',
+      hint: { F30: '첨탑 입구' },
+      desc: '염소 머리의 거대한 악마가 의자에 앉아 있고, 등 뒤로 보물 더미가 산처럼 쌓여 있다. 16개의 기둥이 방을 지탱한다.',
+      acts: [
+        {
+          label: '혈석 3개를 바친다', need: function (p) { return p.stones >= 3; },
+          run: function (a) {
+            a.stone(-3);
+            if (a.power('G13')) return '혈석을 바치자 악마가 천천히 고개를 끄덕였다. “예의를 아는군.” 수집의 권능이 내려왔다.';
+            return '악마는 이미 내 몫을 받았다. 손을 저어 물러나게 했다.';
+          }
+        },
+        {
+          label: '재보를 몰래 훔친다', check: { stat: 'agi', diff: 11 },
+          run: function (a, ok) {
+            if (ok) { a.stone(4); return '보물 더미에서 혈석 네 개를 챙겼다. 악마는 여전히 눈을 감고 있었다.'; }
+            a.combat('G13');
+            return '발밑에서 금화가 쏟아졌다. 악마의 눈이 번쩍 떠졌다.';
+          }
+        },
+        { label: '의자에 앉아 본다', run: function (a) { a.hurt(4); a.flag('throne'); return '의자에 앉자 마력이 폭포처럼 쏟아졌다. 견디지 못하고 굴러떨어졌지만, 마법의 감각이 선명해졌다.'; } }
+      ]
+    },
+    F28: {
+      name: '그늘 동굴', code: 'F28', kind: '동굴 입구',
+      hint: { F32: '검은 숲', F29: '동굴 내부' },
+      desc: '입구의 나무 조형물이 부서져 있다. 밖에서는 안이 보이지 않는 얕은 마법 바위가 굴 앞을 막고 있다.',
+      acts: [
+        { label: '흐릿함의 바위를 챙긴다', run: function (a) { a.item('T19'); return '바위를 품에 넣자 몸의 윤곽이 흐려지는 것 같다.'; } },
+        { label: '동굴 안으로 들어간다', run: function (a) { a.goto('F29'); return '동굴 안은 생각보다 넓다. 마법 등불이 벽에 붙어 있다.'; } }
+      ]
+    },
+    F29: {
+      name: '동굴의 내부', code: 'F29', kind: '어둠의 통로',
+      hint: { F28: '동굴 입구' },
+      desc: '마법석 때문에 아군과 적의 구분이 흐릿하다. 벽의 등불은 뜨겁지 않다. 어딘가에서 시계 소리가 들린다.',
+      acts: [
+        { label: '마법 등불을 챙긴다', run: function (a) { a.item('T20'); return '뜨겁지 않은 등불을 그릇째 들었다. 길이 밝아졌다.'; } },
+        { label: '시계 소리를 따라간다', combat: 'G04', run: function (a) { a.flag('ravien'); return '토끼 악마가 시계를 감았다. “늦었어. 아주 늦었어.”'; } }
+      ]
+    },
+    F06: {
+      name: '기사의 집', code: 'F06', kind: '신성 결계',
+      hint: { F01: '개활지', F07: '집 안' },
+      desc: '투박한 나무집과 밭. 집을 감싼 신성 결계가 악마와 영적 물품을 밀어낸다. 문가에서 늙은 기사가 나무를 깎고 있다.',
+      acts: [
+        {
+          label: '노병에게 도움을 청한다', run: function (a) { a.item('T24'); a.heal(5); a.flag('crusader'); return '노병은 한참을 보다가 신성한 단도를 건넸다. “이걸로 불멸자를 찌를 수 있지. …아마도.” 상처도 치료해 주었다.'; }
+        },
+        { label: '서가에서 성기사 기술을 익힌다', need: function (p) { return !!p.flags.crusader; }, once: true, run: function (a) { a.stat('str', 1); return '노병의 서가에서 성기사 기술을 익혔다. 근력이 1 올랐다.'; } }
+      ]
+    },
+    F07: {
+      name: '기사의 집안', code: 'F07', kind: '집 안',
+      hint: { F06: '집 밖' },
+      desc: '갑옷 상자와 식품 상자, 책상 위의 양초와 빈 책. 오래 혼자 산 사람의 냄새가 난다.',
+      acts: [
+        { label: '식품 상자를 연다', run: function (a) { a.item('T22'); a.heal(3); return '말린 고기와 빵, 포션 한 병을 얻었다.'; } },
+        { label: '갑옷 상자를 살핀다', check: { stat: 'str', diff: 9 }, run: function (a, ok) { if (ok) { a.stat('str', 1); return '갑옷은 컸지만 어깨 받침을 뜯어 쓸 수 있었다. 근력이 1 올랐다.'; } return '뚜껑이 열리지 않았다.'; } }
+      ]
+    },
+    F01: {
+      name: '거대 악마와의 조우', code: 'F01', kind: '개활지',
+      hint: { F22: '마을', F02: '마도사', F06: '기사의 집' },
+      desc: '넓은 개활지 한가운데, 10미터는 되어 보이는 악마가 서 있다. 발을 내려찍을 때마다 땅이 울린다.',
+      acts: [
+        { label: '바위 뒤에 숨는다', check: { stat: 'agi', diff: 8 }, run: function (a, ok) { if (ok) { a.flag('avoided_demon'); return '숨을 죽이고 바위 그림자에 붙었다. 악마는 지나갔다.'; } a.hurt(5); return '발에 깔릴 뻔했다. 겨우 굴러 빠졌다.'; } },
+        { label: '도망친다', run: function (a) { a.goto('F02'); return '정신없이 달렸다. 뒤에서 악마가 포효했다.'; } }
+      ]
+    },
+    F02: {
+      name: '마도사의 조우', code: 'F02', kind: '순찰자',
+      hint: { F01: '개활지', F08: '마도사의 집' },
+      desc: '로브를 쓴 마도사가 순찰 중이다. 털 귀와 작은 뿔이 보인다. 이쪽을 흥미롭게 본다.',
+      acts: [
+        { label: '마도사를 따라간다', run: function (a) { a.flag('mage'); a.goto('F08'); return '마도사는 말없이 앞장섰다. 돌산 구석, 아무것도 없어 보이는 곳에서 손짓하자 집이 나타났다.'; } },
+        { label: '먼저 공격한다', combat: 'M03', run: function (a) { return '마도사가 손바닥을 폈지만 늦었다. 어둠이 끼어들었다.'; } }
+      ]
+    },
+    F08: {
+      name: '마도사의 집', code: 'F08', kind: '숨겨진 집',
+      hint: { F02: '마도사', F09: '집 안', F10: '사원' },
+      desc: '돌산 구석의 집. 정교한 잠금장치가 걸려 있지만 문은 얇다.',
+      acts: [
+        { label: '문을 연다', check: { stat: 'str', diff: 8 }, run: function (a, ok) { if (ok) { a.goto('F09'); return '문이 조용히 열렸다. 안에서 약초 냄새가 난다.'; } a.hurt(1); return '어깨가 아팠다. 잠금장치는 그대로다.'; } }
+      ]
+    },
+    F09: {
+      name: '마도사의 집안', code: 'F09', kind: '연구실',
+      hint: { F08: '집 밖' },
+      desc: '마법으로 온도가 조절된 따뜻한 방. 약초 상자와 연금 도구가 가지런하다. 늙은 엘프 연금술사가 인사한다.',
+      acts: [
+        { label: '연금술사에게 약을 청한다', once: true, run: function (a) { a.item('T22'); a.item('T22'); a.heal(4); return '연금술사는 겁먹은 얼굴로 포션 두 병과 샌드위치를 내밀었다. “장미 정원에서는 불을 꺼내지 마시오.”'; } },
+        { label: '약초 상자를 살핀다', run: function (a) { a.item('T22'); return '약초 몇 줌과 포션 한 병을 챙겼다.'; } }
+      ]
+    },
+    F03: {
+      name: '까마귀의 둥지', code: 'F03', kind: '절벽 위',
+      hint: { F04: '숲길' },
+      desc: '지름 10미터의 둥지. 사람 키만 한 알이 따뜻하게 깜빡인다. 둥지 가장자리에서 숲길이 이어진다.',
+      acts: [
+        { label: '둥지를 뒤진다', check: { stat: 'obs', diff: 9 }, run: function (a, ok) { if (ok) { a.item('T06'); return '끈적임 막대를 찾았다. 까마귀의 체액이 굳은 것이다.'; } return '깃털만 잔뜩 묻었다.'; } },
+        { label: '알을 살핀다', check: { stat: 'obs', diff: 9 }, run: function (a, ok) { if (ok) { a.stone(2); return '알 아래에서 혈석 두 개가 굴러나왔다. 알은 여전히 따뜻하다.'; } a.flag('egg_angry'); return '알을 건드렸다. 하늘에서 날개 소리가 가까워진다.'; } }
+      ]
+    },
+    F04: {
+      name: '절벽의 산길', code: 'F04', kind: '숲길',
+      hint: { F03: '둥지', F05: '거대한 나무' },
+      desc: '우거진 숲. 길이 여러 갈래로 갈라지고, 나무들이 낮게 속삭이는 것 같다. 길을 잃기 쉽다.',
+      acts: [
+        { label: '길을 찾는다', check: { stat: 'obs', diff: 9 }, run: function (a, ok) { if (ok) { a.goto('F05'); return '이끼가 자란 방향과 바람을 따라 걷자 거대한 나무가 나타났다.'; } a.hurt(2); return '같은 나무를 다시 만났다. 발이 아프다.'; } },
+        { label: '열매를 딴다', run: function (a) { a.item('T09'); return '나뭇가지에 달린 신비한 과일을 하나 땄다.'; } }
+      ]
+    },
+    F05: {
+      name: '거대한 나무', code: 'F05', kind: '히든',
+      hint: { F04: '숲길', F22: '마을' },
+      desc: '20미터는 되는 고목. 바람이 잎 사이를 지나며 말처럼 들린다. 나무의 몸에 손을 대면 아주 오래된 목소리가 들린다.',
+      acts: [
+        { label: '나무와 대화한다', once: true, run: function (a) { a.heal(4); return '“지옥에 온 생명체는 영혼의 힘을 바닥에 흘린다. 식물이 그걸 먹고 자라지. 구울과 망령이 너희를 노리는 것도 그 때문이다.”'; } },
+        { label: '열매를 딴다', run: function (a) { a.item('T09'); return '나무가 흔들려 과일 하나가 발치에 떨어졌다.'; } },
+        { label: '마을로 나간다', run: function (a) { a.goto('F22'); return '숲의 출구를 지나 돌담이 보이는 곳으로 나왔다.'; } }
+      ]
+    },
+    E03: {
+      name: '지옥의 성당', code: 'E03', kind: '죽음과 부활',
+      hint: { F22: '마을' },
+      desc: '하얀 성당. 지옥에 죽은 자가 잠시 깨어나는 곳이다. 수녀 복장을 한 여인이 두 뿔과 얇은 날개를 드러내고 서 있다.',
+      acts: [
+        {
+          label: '여인과 대화한다', run: function (a) {
+            if (P.deaths >= 3) {
+              if (a.power('G01')) return '“너는 이미 세 번 죽었다. 이제 다시 죽지 않아도 된다.” 여인의 손이 가슴을 스쳤다. 불사의 저주가, 아니 축복이 내려왔다.';
+              return '여인은 이미 내 힘을 주었다. “죽고 싶으면 죽어 보아라. 이제 돌아올 일은 없겠지만.”';
+            }
+            return '“아직 세 번은 아니군.” 여인은 손가락을 튕겼다. 정신을 차리니 성당 밖, 마을 앞이었다.';
+          }
+        },
+        { label: '성당 밖으로 나간다', run: function (a) { a.goto('F22'); return '성당 문을 열자 마을 앞 돌담이 보인다.'; } }
+      ]
+    },
+    E05: {
+      name: '봉인된 문', code: 'E05', kind: '최종',
+      hint: { F20: '장미의 탑', F30: '탐욕의 첨탑' },
+      desc: '새까만 문이 서 있다. 가까이 가면 어지럽고 무력해진다. 문 너머에서 무언가가 이쪽을 기다리는 것이 느껴진다.',
+      acts: [
+        {
+          label: '문을 연다', need: function (p) { return p.powers.length >= 2; },
+          run: function (a) {
+            a.combat('BOSS');
+            return '일곱 마신의 힘 중 둘이 문에 닿자 봉인이 풀렸다. 문이 열리고, 어둠 속에서 거대한 발톱이 나왔다.';
+          }
+        },
+        {
+          label: '아직 힘이 부족한데 문을 민다', need: function (p) { return p.powers.length < 2; },
+          run: function (a) { a.hurt(5); return '문은 꿈쩍도 하지 않았다. 대신 몸속의 힘이 절반쯤 빨려 나간 것 같다. 마신의 힘이 두 개는 필요하다.'; }
+        }
+      ]
+    }
+  };
+
+  /* ── 이동 관계 ──────────────────────────────────────── */
+  const LINKS = {
+    F22: ['F23', 'F05', 'F24'],
+    F23: ['F22', 'F24', 'F10'],
+    F24: ['F22', 'F23', 'F10', 'F25'],
+    F10: ['F23', 'F24', 'F11', 'F13'],
+    F11: ['F10', 'F12'],
+    F12: ['F11'],
+    F13: ['F10', 'F14', 'F19'],
+    F14: ['F13'],
+    F19: ['F13', 'F33', 'F20'],
+    F20: ['F19', 'F21', 'E05'],
+    F21: ['F20'],
+    F25: ['F24', 'F33', 'F32'],
+    F33: ['F25', 'F18', 'F19'],
+    F18: ['F33', 'F15', 'F16'],
+    F15: ['F18', 'F16', 'F17'],
+    F16: ['F15', 'F18', 'F26'],
+    F17: ['F15'],
+    F26: ['F16', 'F27'],
+    F27: ['F26'],
+    F32: ['F25', 'F30', 'F28'],
+    F30: ['F32', 'F31', 'E05'],
+    F31: ['F30'],
+    F28: ['F32', 'F29'],
+    F29: ['F28'],
+    F01: ['F22', 'F02', 'F06'],
+    F02: ['F01', 'F08'],
+    F08: ['F02', 'F09', 'F10'],
+    F09: ['F08'],
+    F06: ['F01', 'F07'],
+    F07: ['F06'],
+    F03: ['F04'],
+    F04: ['F03', 'F05'],
+    F05: ['F04', 'F22'],
+    E03: ['F22'],
+    E05: ['F20', 'F30']
+  };
+
+  /* ── 렌더 ───────────────────────────────────────────── */
+  function render() {
+    const z = Z[P.zone];
+    renderStatus();
+    $('#meta').textContent = P.zone + ' · 마신의 힘 ' + P.powers.length + ' / 7';
+    $('#zone').classList.toggle('hidden', !!COMBAT);
+    $('#zone').innerHTML =
+      '<div class="zcode">' + z.code + ' · ' + (z.kind || '지역') + '</div>' +
+      '<div class="zname">' + z.name + '</div>' +
+      '<div class="zdesc">' + z.desc + '</div>' +
+      (RESULT ? '<div class="res ' + (RESULT.cls || '') + '">' + RESULT.text.replace(/\n/g, '<br>') + '</div>' : '');
+
+    const acts = (z.acts || []).filter(function (a) {
+      if (a.need && !a.need(P)) return false;
+      if (a.once && P.flags['used_' + z.code + '_' + (z.acts.indexOf(a))]) return false;
+      return true;
+    });
+    $('#actions').innerHTML = acts.map(function (a) {
+      const idx = z.acts.indexOf(a);
+      const chk = a.check ? '2d6+' + STAT_NAMES[a.check.stat] + ' ' + a.check.diff : (a.combat ? '전투' : '');
+      return '<button class="act" data-act="' + idx + '"><i>' + (a.combat ? '⚔' : a.check ? '🎲' : '◆') + '</i>' + a.label +
+        (chk ? '<small>' + chk + '</small>' : '') + '</button>';
+    }).join('') || '<div class="empty">더 할 일이 없다. 다른 곳으로 가보자.</div>';
+
+    const nb = LINKS[P.zone] || [];
+    $('#moves').innerHTML = '<div class="movelbl">이동</div>' + nb.map(function (id) {
+      const seen = !!P.visited[id];
+      const dest = Z[id];
+      const hint = (z.hint && z.hint[id]) || dest.kind || '길';
+      return '<button class="mv' + (seen ? ' seen' : '') + '" data-move="' + id + '">' +
+        (seen ? dest.name + '<span>' + id + ' · ' + dest.kind + '</span>' : '미지의 길<span>' + hint + '</span>') + '</button>';
+    }).join('');
+
+    $('#actions').classList.toggle('hidden', !!COMBAT);
+    $('#moves').classList.toggle('hidden', !!COMBAT);
+    renderLog();
+    renderCombat();
+    save();
+  }
+
+  function renderStatus() {
+    const hpPct = clamp(P.hp / P.maxHp * 100, 0, 100);
+    const powers = P.powers.length
+      ? P.powers.map(function (id) { return '<span class="power">' + POWER_NAMES[id] + '</span>'; }).join('')
+      : '<span class="power none">아직 없음</span>';
+    const inv = P.items.length ? P.items.map(function (id) {
+      const it = ITEMS[id] || { name: id, note: '' };
+      const usable = it.use;
+      return '<div class="item"><b>' + it.name + '</b>' + (it.note ? '<span class="inote">' + it.note + '</span>' : '') +
+        (usable ? '<button class="use" data-use="' + id + '">사용</button>' : '') + '</div>';
+    }).join('') : '<div class="empty">비어 있다</div>';
+
+    $('#status').innerHTML =
+      '<div class="card">' +
+      '<div class="who"><div class="avatar">☾</div><div><b>' + P.name + '</b><span>' + P.race + ' · ' + P.cls + '</span></div></div>' +
+      '<div class="hpwrap"><div class="hpbar"><i style="width:' + hpPct + '%"></i><b>' + P.hp + ' / ' + P.maxHp + '</b></div></div>' +
+      '<div class="statgrid">' +
+      '<div><span>근력</span><b>' + P.str + '</b></div>' +
+      '<div><span>민첩</span><b>' + P.agi + '</b></div>' +
+      '<div><span>관찰</span><b>' + P.obs + '</b></div>' +
+      '<div><span>혈석</span><b>' + P.stones + '</b></div>' +
+      '<div><span>죽음</span><b>' + P.deaths + '</b></div>' +
+      '</div>' +
+      '<div class="resline"><span>마신의 힘</span><b>' + P.powers.length + ' / 2</b></div>' +
+      '<div class="powers">' + powers + '</div>' +
+      '<div class="sec">소지품 <button class="use" id="invToggle" style="float:right">▾</button></div>' +
+      '<div class="inv" id="invList">' + inv + '</div>' +
+      '</div>';
+    const tg = $('#invToggle');
+    if (tg) tg.addEventListener('click', function () { $('#invList').classList.toggle('open'); });
+  }
+
+  function renderLog() {
+    const el = $('#log');
+    if (!el) return;
+    el.innerHTML = LOG.slice(-18).map(function (l) { return '· ' + l; }).join('<br>');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  /* ── 판정 ───────────────────────────────────────────── */
+  function roll2() {
+    if (FORCE) { const v = FORCE.slice(); FORCE = null; return v; }
+    return [ri(6), ri(6)];
+  }
+
+  function showDice(d1, d2, label, cb, okCls) {
+    const box = $('#dice'), e1 = $('#d1'), e2 = $('#d2'), t = $('#diceTxt');
+    box.classList.remove('hidden');
+    e1.textContent = d1; e2.textContent = d2;
+    e1.classList.add('roll'); e2.classList.add('roll');
+    t.className = 'dicetxt'; t.textContent = '';
+    const iv = setInterval(function () { e1.textContent = ri(6); e2.textContent = ri(6); }, 70);
+    const dur = FAST ? 120 : 620;
+    setTimeout(function () {
+      clearInterval(iv);
+      e1.classList.remove('roll'); e2.classList.remove('roll');
+      e1.textContent = d1; e2.textContent = d2;
+      t.textContent = label;
+      if (okCls === true) t.classList.add('ok');
+      else if (okCls === false) t.classList.add('no');
+      setTimeout(function () {
+        box.classList.add('hidden');
+        if (cb) cb();
+      }, FAST ? 150 : 560);
+    }, dur);
+  }
+
+  function doAct(i) {
+    if (BUSY || COMBAT) return;
+    const z = Z[P.zone], a = z.acts[i];
+    if (!a) return;
+    if (a.need && !a.need(P)) return;
+    audio();
+    const zid = z.code;
+    if (a.combat) startCombat(a.combat);
+    if (a.check) {
+      BUSY = true;
+      const st = a.check.stat, diff = a.check.diff;
+      const d = roll2(), bonus = P[st], total = d[0] + d[1] + bonus;
+      const nat = d[0] + d[1];
+      const crit = nat === 12, botch = nat === 2;
+      const ok = crit || (!botch && total >= diff);
+      showDice(d[0], d[1], d[0] + '+' + d[1] + '+' + bonus + ' = ' + total + '  /  ' + diff + '  ' + (ok ? '성공' : '실패'), function () {
+        const text = a.run(A, ok, d[0], d[1]);
+        finishAction(a, i, z, text, ok ? 'good' : 'bad');
+        BUSY = false;
+      }, ok);
+    } else {
+      const text = a.run(A, true);
+      finishAction(a, i, z, text, a.combat ? '' : '');
+    }
+  }
+
+  function finishAction(a, i, z, text, cls) {
+    if (a.once) P.flags['used_' + z.code + '_' + i] = true;
+    RESULT = { text: text || '', cls: cls || '' };
+    if (text) logMsg(text.split('\n')[0].slice(0, 60));
+    if (COMBAT && text) COMBAT.log.push(text.replace(/\n/g, ' ').slice(0, 90));
+    // 진입 이벤트
+    if (!COMBAT && Z[P.zone] && Z[P.zone].onEnter && !P.flags['entered_' + P.zone]) {
+      P.flags['entered_' + P.zone] = true;
+      const ex = Z[P.zone].onEnter(A);
+      if (ex) { RESULT.text += (RESULT.text ? '\n\n' : '') + ex; logMsg(ex.slice(0, 60)); }
+    }
+    render();
+    if (COMBAT) renderCombat();
+    tone(520, 0.05, 'triangle', 0.012, 700);
+  }
+
+  function moveTo(id) {
+    if (BUSY || COMBAT) return;
+    if (!LINKS[P.zone] || LINKS[P.zone].indexOf(id) < 0) return;
+    P.zone = id; P.visited[id] = true; RESULT = null;
+    logMsg('이동 · ' + Z[id].name);
+    const z = Z[id];
+    if (z.onEnter && !P.flags['entered_' + id]) {
+      P.flags['entered_' + id] = true;
+      const ex = z.onEnter(A);
+      if (ex) RESULT = { text: ex, cls: 'good' };
+    }
+    tone(380, 0.08, 'triangle', 0.015, 520);
+    render();
+  }
+
+  /* ── 전투 ───────────────────────────────────────────── */
+  function startCombat(id) {
+    const def = ENEMIES[id];
+    COMBAT = {
+      id: id, name: def.name, hp: def.hp, max: def.hp, atk: def.atk, def: def.def,
+      undead: !!def.undead, loot: def.loot || {}, winFlag: def.winFlag || '', winPower: def.winPower || '', winStat: def.winStat || '',
+      log: ['「' + def.name + '」이(가) 앞을 막는다.'], turn: 1, guard: false
+    };
+    logMsg('전투 · ' + def.name);
+    tone(200, 0.2, 'sawtooth', 0.03, 120);
+  }
+
+  function renderCombat() {
+    const el = $('#combat');
+    if (!COMBAT) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.classList.remove('hidden');
+    const c = COMBAT;
+    el.innerHTML =
+      '<div class="cname">' + c.name + '</div>' +
+      '<div class="chpbar"><i style="width:' + clamp(c.hp / c.max * 100, 0, 100) + '%"></i><b>' + Math.max(0, c.hp) + ' / ' + c.max + '</b></div>' +
+      '<div class="clog">' + c.log.slice(-6).join('\n') + '</div>' +
+      '<div class="cacts">' +
+      '<button class="cact main" data-cact="attack">공격 · 2d6+근력 ' + P.str + '</button>' +
+      '<button class="cact" data-cact="guard">회피 · 2d6+민첩 ' + P.agi + '</button>' +
+      '<button class="cact" data-cact="flee">도망 · 2d6+민첩 ' + P.agi + '</button>' +
+      '</div>';
+  }
+
+  function enemyTurn() {
+    const c = COMBAT;
+    if (!c) return;
+    if (c.guard) { c.log.push('→ ' + c.name + '의 공격을 흘려냈다.'); c.guard = false; return; }
+    const dmg = c.atk + ri(2) - 1;
+    P.hp = Math.max(0, P.hp - dmg);
+    c.log.push('→ ' + c.name + '의 공격! 체력 -' + dmg);
+    tone(140, 0.16, 'sawtooth', 0.035, 70);
+    if (P.hp <= 0) { death(); }
+  }
+
+  function combatAction(kind) {
+    if (!COMBAT || BUSY) return;
+    const c = COMBAT;
+    audio();
+    BUSY = true;
+    if (kind === 'attack') {
+      const d = roll2(), total = d[0] + d[1] + P.str;
+      const hitNow = total >= c.def;
+      showDice(d[0], d[1], '2d6+' + P.str + ' = ' + total + '  /  방어 ' + c.def, function () {
+        let hit = total >= c.def;
+        let dmg = 0;
+        if (hit) {
+          dmg = 3 + Math.floor((total - c.def) / 2) + ((P.items.indexOf('T24') >= 0 && c.undead) ? 4 : 0);
+          c.hp -= dmg;
+          c.log.push('나의 공격! ' + dmg + ' 피해' + ((P.items.indexOf('T24') >= 0 && c.undead) ? ' (신성한 단도)' : ''));
+          tone(620, 0.08, 'square', 0.03, 320);
+        } else {
+          c.log.push('나의 공격은 빗나갔다.');
+          tone(240, 0.06, 'square', 0.02, 200);
+        }
+        if (c.hp <= 0) { winCombat(); BUSY = false; return; }
+        enemyTurn();
+        c.turn++;
+        if (P.hp <= 0) { BUSY = false; render(); return; }
+        BUSY = false;
+        render();
+      }, hitNow);
+    } else if (kind === 'guard') {
+      const d = roll2(), total = d[0] + d[1] + P.agi;
+      showDice(d[0], d[1], '2d6+' + P.agi + ' = ' + total + '  /  회피 8', function () {
+        const ok = total >= 8;
+        c.guard = ok;
+        c.log.push(ok ? '자세를 낮춰 공격을 흘낼 준비를 했다.' : '몸이 굳어 회피 자세가 늦었다.');
+        enemyTurn();
+        c.turn++;
+        BUSY = false;
+        render();
+      }, total >= 8);
+    } else if (kind === 'item') {
+      const id = P.items.indexOf('T22') >= 0 ? 'T22' : P.items.indexOf('T14') >= 0 ? 'T14' : P.items.indexOf('T09') >= 0 ? 'T09' : null;
+      if (!id) { BUSY = false; return; }
+      A.take(id);
+      const healAmt = id === 'T22' ? 6 : id === 'T14' ? 3 : 4;
+      if (id === 'T09') P.maxHp += 2;
+      A.heal(healAmt);
+      c.log.push(ITEMS[id].name + '을(를) 사용했다. 체력 +' + healAmt);
+      tone(700, 0.12, 'triangle', 0.02, 900);
+      enemyTurn();
+      c.turn++;
+      BUSY = false;
+      render();
+    } else {
+      const d = roll2(), total = d[0] + d[1] + P.agi;
+      showDice(d[0], d[1], '2d6+' + P.agi + ' = ' + total + '  /  도망 9', function () {
+        if (total >= 9) {
+          c.log.push('싸움을 피해 물러났다.');
+          logMsg('전투에서 도망쳤다');
+          COMBAT = null;
+          RESULT = { text: '숨을 죽이고 뒤로 물러났다. 상대는 쫓아오지 않았다.', cls: '' };
+          BUSY = false;
+          render();
+          return;
+        }
+        c.log.push('도망치지 못했다!');
+        enemyTurn();
+        c.turn++;
+        BUSY = false;
+        render();
+      }, total >= 9);
+    }
+    renderCombat();
+  }
+
+  function winCombat() {
+    const c = COMBAT;
+    c.log.push('「' + c.name + '」을(를) 쓰러뜨렸다.');
+    if (c.loot.stones) { P.stones += c.loot.stones; logMsg('혈석 +' + c.loot.stones); }
+    if (c.loot.item) { A.item(c.loot.item); }
+    if (c.winPower) A.power(c.winPower);
+    if (c.winStat) { A.stat(c.winStat, 1); logMsg('훈련 성과 · ' + STAT_NAMES[c.winStat] + ' +1'); }
+    const wasBoss = c.winFlag === 'ending';
+    COMBAT = null;
+    RESULT = { text: c.name + '을(를) 쓰러뜨렸다.' + (c.loot.stones ? ' 혈석 ' + c.loot.stones + '개를 얻었다.' : ''), cls: 'good' };
+    tone(660, 0.3, 'triangle', 0.04, 1320);
+    render();
+    if (wasBoss) setTimeout(ending, 600);
+  }
+
+  function death() {
+    P.deaths++;
+    P.hp = Math.max(1, Math.floor(P.maxHp / 2));
+    COMBAT = null;
+    P.zone = 'E03'; P.visited.E03 = true;
+    RESULT = { text: '시야가 하얗게 지워졌다. 정신을 차리니 하얀 성당. 수녀 복장의 여인이 이쪽을 내려다보고 있다.', cls: 'bad' };
+    logMsg('사망 · 지옥의 성당으로');
+    render();
+    tone(120, 0.6, 'sawtooth', 0.04, 50);
+  }
+
+  function ending() {
+    $('#modalBody').innerHTML =
+      '<div class="kicker">TRUE END</div>' +
+      '<h2>현세로 돌아가다</h2>' +
+      '<p class="tag">봉인된 문 너머의 대악마가 무너지자, 지옥의 하늘이 갈라졌다. 처음 죽었던 그날의 기억이 물처럼 흐려지고, 눈을 뜨니 익숙한 방의 천장이 보였다. 죽었던 일은 없던 것이 되었다.</p>' +
+      '<div class="startinfo"><div><span>죽음</span><b>' + P.deaths + '</b></div><div><span>마신</span><b>' + P.powers.length + '</b></div><div><span>혈석</span><b>' + P.stones + '</b></div></div>' +
+      '<div class="rowbtns"><button class="btn primary" id="endAgain">처음부터</button></div>';
+    $('#modal').classList.remove('hidden');
+    $('#endAgain').addEventListener('click', function () { resetGame(); });
+    P.flags.ending = true;
+    save();
+    logMsg('엔딩 · 현세로 귀환');
+  }
+
+  /* ── 상점 ───────────────────────────────────────────── */
+  const SHOP = [
+    { id: 'T22', price: 2, desc: '체력 6 회복' },
+    { id: 'T14', price: 1, desc: '체력 3 회복' },
+    { id: 'T23', price: 2, desc: '낚시 시야 회피' },
+    { id: 'T15', price: 2, desc: '불을 피우는 돌' }
+  ];
+  function openShop() {
+    $('#modalBody').innerHTML =
+      '<div class="kicker">P02 · 해골의 상점</div>' +
+      '<h2>혈석 거래</h2>' +
+      '<p class="tag">보유 혈석 ' + P.stones + '개. 해골 주인은 사금과 혈석을 저울에 올린다.</p>' +
+      '<div class="inv" style="margin-top:14px">' + SHOP.map(function (s, i) {
+        return '<div class="item"><b>' + ITEMS[s.id].name + '</b><span class="inote">' + s.desc + '</span>' +
+          '<button class="use" data-shop="' + i + '"' + (P.stones < s.price ? ' disabled' : '') + '>' + s.price + ' 혈석</button></div>';
+      }).join('') + '</div>' +
+      '<div class="rowbtns"><button class="btn" id="shopClose">닫기</button></div>';
+    $('#modal').classList.remove('hidden');
+    $('#shopClose').addEventListener('click', function () { $('#modal').classList.add('hidden'); render(); });
+    document.querySelectorAll('[data-shop]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const s = SHOP[parseInt(b.getAttribute('data-shop'), 10)];
+        if (P.stones < s.price) return;
+        P.stones -= s.price;
+        A.item(s.id);
+        logMsg('상점 · ' + ITEMS[s.id].name);
+        tone(620, 0.07, 'triangle', 0.02, 880);
+        openShop();
+        renderStatus();
+      });
+    });
+  }
+
+  /* ── 아이템 사용 ────────────────────────────────────── */
+  function useItem(id) {
+    if (COMBAT) return;
+    const it = ITEMS[id];
+    if (!it || !it.use) return;
+    if (id === 'T09') {
+      P.maxHp += 2; P.hp = Math.min(P.maxHp, P.hp + 6);
+      A.take('T09');
+      RESULT = { text: '신비한 과일을 먹었다. 몸속에서 기운이 솟구친다. 최대 체력 +2, 체력 회복.', cls: 'good' };
+    } else if (id === 'T22') {
+      A.take('T22'); A.heal(6);
+      RESULT = { text: '포션을 마셨다. 상처가 아물었다. (체력 +6)', cls: 'good' };
+    } else if (id === 'T14') {
+      A.take('T14'); A.heal(3);
+      RESULT = { text: '물고기를 먹었다. (체력 +3)', cls: 'good' };
+    }
+    tone(700, 0.1, 'triangle', 0.02, 900);
+    logMsg('아이템 사용 · ' + it.name);
+    render();
+  }
+
+  /* ── 시작/리셋 ──────────────────────────────────────── */
+  function resetGame() {
+    P = newPlayer(); COMBAT = null; RESULT = null; LOG = []; BUSY = false;
+    logMsg('지옥의 입구에 서 있다. 해골들의 마을이 눈앞에 있다.');
+    P.visited = { F22: true };
+    $('#modal').classList.add('hidden');
+    $('#start').classList.add('hidden');
+    render();
+    tone(420, 0.2, 'triangle', 0.03, 700);
+  }
+
+  function continueGame() {
+    if (!load()) { resetGame(); return; }
+    $('#start').classList.add('hidden');
+    COMBAT = null;
+    render();
+  }
+
+  /* ── 이벤트 ─────────────────────────────────────────── */
+  $('#startNew').addEventListener('click', resetGame);
+  $('#startLoad').addEventListener('click', continueGame);
+  $('#helpClose').addEventListener('click', function () { $('#help').classList.add('hidden'); });
+  $('#helpReset').addEventListener('click', function () {
+    try { localStorage.removeItem('dw_save_v1'); } catch (e) {}
+    $('#help').classList.add('hidden');
+    resetGame();
+  });
+  $('#menuBtn').addEventListener('click', function () { $('#help').classList.remove('hidden'); });
+
+  $('#actions').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-act]');
+    if (b) doAct(parseInt(b.getAttribute('data-act'), 10));
+  });
+  $('#moves').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-move]');
+    if (b) moveTo(b.getAttribute('data-move'));
+  });
+  $('#status').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-use]');
+    if (b) useItem(b.getAttribute('data-use'));
+  });
+  $('#combat').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-cact]');
+    if (b) combatAction(b.getAttribute('data-cact'));
+  });
+
+  /* ── 검증 훅 ────────────────────────────────────────── */
+  window.DW = {
+    dev: {
+      state: function () {
+        return {
+          zone: P ? P.zone : null, name: P ? Z[P.zone].name : null,
+          hp: P ? P.hp : 0, maxHp: P ? P.maxHp : 0,
+          str: P ? P.str : 0, agi: P ? P.agi : 0, obs: P ? P.obs : 0,
+          stones: P ? P.stones : 0, items: P ? P.items.slice() : [], powers: P ? P.powers.slice() : [],
+          deaths: P ? P.deaths : 0, result: RESULT ? RESULT.text.slice(0, 80) : null,
+          combat: COMBAT ? { name: COMBAT.name, hp: COMBAT.hp, max: COMBAT.max } : null,
+          visited: P ? Object.keys(P.visited).length : 0,
+          saved: (function () { try { return !!localStorage.getItem('dw_save_v1'); } catch (e) { return false; } })()
+        };
+      },
+      move: moveTo,
+      act: doAct,
+      combatAction: combatAction,
+      useItem: useItem,
+      fast: function (v) { FAST = !!v; },
+      force: function (a, b) { FORCE = [a, b]; },
+      addPower: function (id) { if (P) A.power(id); render(); },
+      addItem: function (id) { if (P) A.item(id); render(); },
+      heal: function (n) { if (P) { A.heal(n); render(); } },
+      reset: resetGame,
+      continue: continueGame,
+      zoneInfo: function (id) { const z = Z[id]; return z ? { name: z.name, acts: z.acts.length, links: LINKS[id] || [] } : null; },
+      links: function () { return LINKS[P.zone] || []; },
+      dataCheck: function () {
+        const bad = [];
+        Object.keys(LINKS).forEach(function (k) { if (!Z[k]) bad.push('missing zone ' + k); });
+        Object.keys(Z).forEach(function (k) {
+          (LINKS[k] || []).forEach(function (n) { if (!Z[n]) bad.push('missing link ' + k + '>' + n); });
+        });
+        return bad;
+      }
+    }
+  };
+
+  /* ── 초기화 ─────────────────────────────────────────── */
+  P = newPlayer();
+  LOG = ['지옥의 입구에 서 있다. 해골들의 마을이 눈앞에 있다.'];
+  render();
+  if (!localStorage.getItem('dw_save_v1')) $('#startLoad').disabled = true;
+  requestAnimationFrame(function () {
+    if (!localStorage.getItem('dw_save_v1')) $('#startLoad').disabled = true;
+  });
+})();
+
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05040f">
-<meta name="description" content="HAMIN ARCADE — 네온 웹게임 4종을 한 화면에서. OVERCLOCK SURVIVOR, NEON BULLET STORM, VOID ARCHIVE, SHEOL.">
+<meta name="description" content="HAMIN ARCADE — 네온 웹게임 9종을 한 화면에서. OVERCLOCK SURVIVOR, NEON BULLET STORM, VOID ARCHIVE, SHEOL, PARRY BLADE, NEON AEGIS, NEON BLOCKS, HYPER IDLE, 다윈의 대죄.">
 <title>HAMIN ARCADE — 네온 웹게임 아케이드</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305040f'/%3E%3Cpath d='M9 11h14v10H9z' fill='none' stroke='%2333e6ff' stroke-width='2'/%3E%3Ccircle cx='13' cy='16' r='1.6' fill='%23ff3d9a'/%3E%3Ccircle cx='19' cy='16' r='1.6' fill='%23ffd166'/%3E%3C/svg%3E">
 <style>
@@ -82,7 +82,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
 .stats{display:flex;gap:20px;justify-content:center;margin:18px 0 0;font:600 9px var(--mono);letter-spacing:.14em;color:#6f6a95}
 .stats b{display:block;margin-top:4px;font:800 15px var(--mono);letter-spacing:.04em;color:#e7e3ff}
 
-.grid{max-width:1000px;margin:26px auto 0;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.grid{max-width:1120px;margin:26px auto 0;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .gcard{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;overflow:hidden;
   border-radius:16px;border:1px solid rgba(130,120,210,.22);background:linear-gradient(165deg,var(--panel2),#080613);
   transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;min-height:230px}
@@ -115,6 +115,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   transition:transform .18s}
 .gcard:hover .gplay{transform:scale(1.1)}
 .foot{max-width:1000px;margin:26px auto 0;text-align:center;font:500 9px var(--mono);letter-spacing:.16em;color:#524d72;line-height:1.8}
+@media (min-width:980px){
+  .grid{grid-template-columns:repeat(3,1fr);gap:12px}
+  .gart{height:104px}
+  .gcard{min-height:238px}
+  .gtitle{font-size:14px}
+  .gdesc{font-size:10.5px;line-height:1.5}
+}
+@media (min-width:1250px){
+  .grid{max-width:1160px}
+}
 @media (max-width:720px){
   .grid{grid-template-columns:1fr;gap:12px;margin-top:20px}
   .hero{padding-top:24px}
@@ -123,9 +133,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   .gplay{top:82px}
   .hero p{font-size:11.5px}
   .stats{gap:14px}
-}
-@media (min-width:1100px){
-  .grid{grid-template-columns:repeat(2,1fr)}
 }
 
 </style>
@@ -218,6 +225,89 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
         return 'B' + s.floor + 'F · ' + num(s.kills) + ' KILL · LV ' + (s.lvl || 1);
       },
       badges: function () { return ''; }
+    },
+    {
+      id: 'parry', glyph: '⚔', c: '#ff3d5a', c2: '#4ff0ff',
+      title: 'PARRY BLADE', sub: 'BOSS PARRY ACTION',
+      state: '신규', genre: '보스 패링 액션',
+      desc: '붉은 예고 링이 닫히는 순간 받아쳐라. 체간을 무너뜨리면 일섬이 열린다. 보스 4종.',
+      ctrl: 'SPACE 패링 / SHIFT 회피 / Z 공격',
+      path: 'parry.html',
+      rec: function () {
+        const p = read('pb_best');
+        if (!p || !p.cleared) return '기록 없음';
+        return 'B' + p.cleared + ' CLEAR' + (p.best ? ' · ' + num(p.best) : '');
+      },
+      badges: function () {
+        const p = read('pb_best');
+        return p && p.cleared >= 4 ? 'ALL CLEAR' : '';
+      }
+    },
+    {
+      id: 'tower', glyph: '⌂', c: '#33e6ff', c2: '#6dffb0',
+      title: 'NEON AEGIS', sub: 'GRID TOWER DEFENSE',
+      state: '신규', genre: '타워 디펜스',
+      desc: '경로를 따라 몰려오는 침식체를 막아라. 포탑 4종과 업그레이드, 15웨이브 이후 무한.',
+      ctrl: '빈 칸 탭 배치 / 포탑 탭 강화',
+      path: 'tower.html',
+      rec: function () {
+        const t = read('na_best');
+        if (!t || !t.wave) return '기록 없음';
+        return 'WAVE ' + t.wave + (t.win ? ' · CLEAR' : '') + ' · ' + num(t.kills) + ' KILL';
+      },
+      badges: function () {
+        const t = read('na_best');
+        return t && t.win ? '15 WAVE CLEAR' : '';
+      }
+    },
+    {
+      id: 'blocks', glyph: '▦', c: '#b06cff', c2: '#33e6ff',
+      title: 'NEON BLOCKS', sub: '7-BAG BLOCK PUZZLE',
+      state: '신규', genre: '블록 퍼즐',
+      desc: '7-bag, 홀드, 고스트, T-스핀과 백투백. 한 줄을 남겨두고 기다리는 그 순간까지.',
+      ctrl: '←→ 이동 / ↑ 회전 / SPACE 드롭',
+      path: 'blocks.html',
+      rec: function () {
+        const b = read('nb_best');
+        if (!b || !b.score) return '기록 없음';
+        return num(b.score) + ' pts · L' + (b.level || 1) + ' · ' + (b.lines || 0) + ' LINE';
+      },
+      badges: function () { return ''; }
+    },
+    {
+      id: 'idle', glyph: '⚡', c: '#ffd166', c2: '#ff9f1c',
+      title: 'HYPER IDLE', sub: 'IDLE CLICKER RPG',
+      state: '신규', genre: '방치형 클리커',
+      desc: '때리고, 고용하고, 증폭하라. 10웨이브 보스와 5스테이지 거대 보스, 환생 코어.',
+      ctrl: '탭/SPACE 타격 · 1~4 스킬',
+      path: 'idle.html',
+      rec: function () {
+        const s = read('hi_save');
+        if (!s || !s.stage) return '기록 없음';
+        return 'STAGE ' + s.stage + ' · CORE ' + (s.cores || 0);
+      },
+      badges: function () {
+        const s = read('hi_save');
+        return s && s.stage >= 10 ? 'PRESTIGE' : '';
+      }
+    },
+    {
+      id: 'darwin', glyph: '✧', c: '#ffd166', c2: '#a06cff',
+      title: '《다윈의 대죄》', sub: 'WEB TRPG · 지옥을 걷다',
+      state: '신규', genre: '인터랙티브 TRPG',
+      desc: '엘프 나리로 지옥을 걷는다. 2d6 판정, 전투와 거래, 일곱 마신의 힘, 그리고 봉인된 문.',
+      ctrl: '선택지 탭 / 주사위 판정',
+      path: 'darwin.html',
+      rec: function () {
+        const s = read('dw_save_v1');
+        if (!s || !s.p) return '기록 없음';
+        const p = s.p;
+        return (p.powers ? p.powers.length : 0) + ' / 7 마신 · ' + (p.zone || 'F22') + (p.flags && p.flags.ending ? ' · END' : '');
+      },
+      badges: function () {
+        const s = read('dw_save_v1');
+        return s && s.p && s.p.flags && s.p.flags.ending ? 'TRUE END' : '';
+      }
     }
   ];
 
@@ -243,7 +333,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     }).join('');
   }
   function shortName(g) {
-    return { overclock: '오버클럭', bullet: '탄막', deck: '카드', sheol: 'SHEOL' }[g.id] || g.title;
+    return { overclock: '오버클럭', bullet: '탄막', deck: '카드', sheol: 'SHEOL', parry: '패링', tower: '타워', blocks: '블록', idle: '아이들', darwin: '다윈' }[g.id] || g.title;
   }
 
   /* ── 로비 ───────────────────────────────────── */
@@ -270,13 +360,13 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     });
     wrap.innerHTML =
       '<section class="hero">' +
-      '<div class="kicker">ONE SCREEN · FOUR GAMES</div>' +
+      '<div class="kicker">ONE SCREEN · NINE GAMES</div>' +
       '<h1><span>HAMIN ARCADE</span><em>네온 게임장</em></h1>' +
-      '<p>네 개의 게임을 한 화면에 담았다. 위쪽 게임 탭이나 카드를 눌러 바로 갈아타고, 상단 <b style="color:#bfe9ff">◀ 로비</b>로 언제든 돌아오면 된다.</p>' +
-      '<div class="stats"><div><b>4</b>GAMES</div><div><b>∞</b>RETRY</div><div><b>LOCAL</b>RECORDS</div><div><b>60</b>FPS</div></div>' +
+      '<p>아홉 개의 게임을 한 화면에 담았다. 위쪽 게임 탭이나 카드를 눌러 바로 갈아타고, 상단 <b style="color:#bfe9ff">◀ 로비</b>로 언제든 돌아오면 된다.</p>' +
+      '<div class="stats"><div><b>9</b>GAMES</div><div><b>∞</b>RETRY</div><div><b>LOCAL</b>RECORDS</div><div><b>60</b>FPS</div></div>' +
       '</section>' +
       '<section class="grid">' + cards + '</section>' +
-      '<div class="foot">HAMIN ARCADE v1.0 · 2026 · 키보드 <b>1–4</b>로 바로 시작<br>기록은 이 브라우저에만 저장됩니다</div>';
+      '<div class="foot">HAMIN ARCADE v2.0 · 2026 · 키보드 <b>1–9</b>로 바로 시작<br>기록은 이 브라우저에만 저장됩니다</div>';
     main.appendChild(wrap);
     renderNav(null);
     home.classList.add('hide');
@@ -330,7 +420,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('keydown', function (e) {
-    if (e.key >= '1' && e.key <= '4' && !document.querySelector('#gameframe')) {
+    if (e.key >= '1' && e.key <= '9' && !document.querySelector('#gameframe')) {
       location.hash = '#/' + GAMES[parseInt(e.key, 10) - 1].id;
     }
   });
