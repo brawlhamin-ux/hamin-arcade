@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05040f">
+<meta name="description" content="HAMIN ARCADE — 네온 웹게임 4종을 한 화면에서. OVERCLOCK SURVIVOR, NEON BULLET STORM, VOID ARCHIVE, SHEOL.">
+<title>HAMIN ARCADE — 네온 웹게임 아케이드</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305040f'/%3E%3Cpath d='M9 11h14v10H9z' fill='none' stroke='%2333e6ff' stroke-width='2'/%3E%3Ccircle cx='13' cy='16' r='1.6' fill='%23ff3d9a'/%3E%3Ccircle cx='19' cy='16' r='1.6' fill='%23ffd166'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#05040f; --panel:#0b0919; --panel2:#110d24; --line:rgba(130,120,210,.18);
+  --ink:#eef2ff; --dim:#9590bb; --cyan:#33e6ff; --pink:#ff3d9a; --gold:#ffd166; --vio:#8b5cff;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",monospace;
+  --bar:54px;
+}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"Pretendard","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* ── 상단 고정 바 ─────────────────────────── */
+#bar{flex:0 0 var(--bar);height:var(--bar);display:flex;align-items:center;gap:10px;padding:0 10px 0 12px;
+  border-bottom:1px solid rgba(120,110,210,.22);background:rgba(6,5,17,.92);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);z-index:50;position:relative}
+#bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(51,230,255,.65),rgba(255,61,154,.55),transparent);opacity:.7}
+.logo{display:flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink);flex:0 0 auto}
+.lgmark{font-size:16px;color:var(--cyan);text-shadow:0 0 12px rgba(51,230,255,.9);animation:pulse 3s infinite}
+.lgtxt{font:800 11.5px var(--mono);letter-spacing:.14em;white-space:nowrap}
+.lgtxt b{color:var(--pink);font-weight:800;margin-left:4px;text-shadow:0 0 12px rgba(255,61,154,.75)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+#nav{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:0 2px}
+#nav::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:6px 9px;border-radius:8px;text-decoration:none;
+  border:1px solid transparent;color:#a29dc6;font:600 9.5px var(--mono);letter-spacing:.05em;white-space:nowrap}
+.chip i{font-style:normal;font-size:11px;opacity:.9}
+.chip:hover{color:#e6e2ff;background:rgba(140,120,240,.1)}
+.chip.on{color:#fff;border-color:color-mix(in srgb,var(--c,#33e6ff) 55%,transparent);
+  background:color-mix(in srgb,var(--c,#33e6ff) 12%,transparent);
+  box-shadow:0 0 14px color-mix(in srgb,var(--c,#33e6ff) 25%,transparent)}
+.home{flex:0 0 auto;padding:6px 10px;border-radius:8px;border:1px solid rgba(140,200,255,.3);background:rgba(18,22,40,.7);
+  color:#bfe9ff;text-decoration:none;font:700 9.5px var(--mono);letter-spacing:.1em}
+.home:hover{background:rgba(30,44,70,.8)}
+.home.hide{display:none}
+.fs{flex:0 0 auto;width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:rgba(18,16,38,.7);
+  color:#a9a3cc;font-size:13px;cursor:pointer;line-height:1}
+.fs:hover{color:#fff}
+@media (max-width:560px){
+  .lgtxt{font-size:10px;letter-spacing:.08em}
+  .lgtxt b{display:none}
+  .chip{font-size:9px;padding:5px 7px}
+}
+
+/* ── 메인 ────────────────────────────────── */
+#main{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+#main.lobby{overflow-y:auto;display:block}
+#main.playing{padding:0;background:#03030a}
+#gameframe{width:100%;height:100%;border:0;display:block;background:#04030c}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;
+  background:#04030c;color:#9fe9ff;font:700 11px var(--mono);letter-spacing:.2em;z-index:2}
+.loading .spin{width:26px;height:26px;border-radius:50%;border:2px solid rgba(51,230,255,.18);border-top-color:var(--cyan);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── 로비 ────────────────────────────────── */
+.lobby{min-height:100%;padding:0 16px 40px;
+  background:
+    radial-gradient(ellipse 70% 40% at 50% -8%,rgba(90,50,220,.28),transparent 70%),
+    radial-gradient(ellipse 60% 32% at 90% 108%,rgba(255,61,154,.12),transparent 70%),
+    var(--bg)}
+.hero{max-width:1000px;margin:0 auto;padding:34px 0 8px;text-align:center;position:relative}
+.hero::before{content:"";position:absolute;inset:auto -10% -40px;height:200px;pointer-events:none;
+  background-image:linear-gradient(rgba(51,230,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(51,230,255,.10) 1px,transparent 1px);
+  background-size:40px 40px;transform:perspective(300px) rotateX(62deg);transform-origin:top center;
+  -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 90%);opacity:.85}
+.kicker{font:700 9.5px var(--mono);letter-spacing:.44em;color:var(--pink);text-shadow:0 0 16px rgba(255,61,154,.7)}
+.hero h1{margin:12px 0 0;font:900 clamp(34px,7vw,66px)/.95 var(--mono);letter-spacing:.01em}
+.hero h1 span{display:block;color:#fff;text-shadow:0 0 24px rgba(51,230,255,.6),0 0 80px rgba(90,50,220,.55)}
+.hero h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.52em;letter-spacing:.34em;margin-top:9px;
+  text-shadow:0 0 20px rgba(51,230,255,.75)}
+.hero p{max-width:520px;margin:16px auto 0;font-size:12.5px;line-height:1.7;letter-spacing:.02em;color:var(--dim);word-break:keep-all}
+.stats{display:flex;gap:20px;justify-content:center;margin:18px 0 0;font:600 9px var(--mono);letter-spacing:.14em;color:#6f6a95}
+.stats b{display:block;margin-top:4px;font:800 15px var(--mono);letter-spacing:.04em;color:#e7e3ff}
+
+.grid{max-width:1000px;margin:26px auto 0;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.gcard{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;overflow:hidden;
+  border-radius:16px;border:1px solid rgba(130,120,210,.22);background:linear-gradient(165deg,var(--panel2),#080613);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;min-height:230px}
+.gcard:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 60%,transparent);
+  box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent),0 0 34px color-mix(in srgb,var(--c) 16%,transparent)}
+.gart{position:relative;height:112px;overflow:hidden;
+  background:radial-gradient(ellipse 65% 120% at 25% 120%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),
+             radial-gradient(ellipse 50% 90% at 85% 0%,color-mix(in srgb,var(--c2) 26%,transparent),transparent 70%),
+             #080616}
+.gart::after{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+  background-size:22px 22px;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000 10%,transparent 90%)}
+.glyph{position:absolute;right:16px;bottom:-10px;font-size:66px;line-height:1;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--c) 60%,transparent));
+  opacity:.9;animation:bob 5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.gnum{position:absolute;left:14px;top:12px;font:800 10px var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--c) 80%,#fff)}
+.gstate{position:absolute;left:14px;top:30px;font:700 8.5px var(--mono);letter-spacing:.16em;color:#c9c3ea;background:rgba(8,6,20,.6);
+  border:1px solid rgba(255,255,255,.14);padding:3px 7px;border-radius:99px}
+.gbody{flex:1;display:flex;flex-direction:column;padding:13px 15px 14px}
+.gtitle{font:800 15px var(--mono);letter-spacing:.03em;color:#fff;line-height:1.2}
+.gsub{margin-top:3px;font:600 9px var(--mono);letter-spacing:.13em;color:color-mix(in srgb,var(--c) 75%,#cfc9f0)}
+.gdesc{margin-top:8px;font-size:11px;line-height:1.55;letter-spacing:.01em;color:#928cba;word-break:keep-all}
+.gmeta{margin-top:auto;padding-top:10px;display:flex;align-items:flex-end;gap:10px;justify-content:space-between}
+.gctrl{font:500 8.5px/1.5 var(--mono);letter-spacing:.04em;color:#6f6a95}
+.gctrl b{color:#a9a3cc;font-weight:600}
+.grec{text-align:right;font:700 8.5px var(--mono);letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.grec span{display:block;color:#5f5a82;font-weight:600;letter-spacing:.14em;font-size:7.5px;margin-bottom:2px}
+.gplay{position:absolute;right:12px;top:96px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--c) 85%,#fff);color:#070512;font-size:12px;box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent);
+  transition:transform .18s}
+.gcard:hover .gplay{transform:scale(1.1)}
+.foot{max-width:1000px;margin:26px auto 0;text-align:center;font:500 9px var(--mono);letter-spacing:.16em;color:#524d72;line-height:1.8}
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr;gap:12px;margin-top:20px}
+  .hero{padding-top:24px}
+  .gart{height:96px}
+  .glyph{font-size:56px}
+  .gplay{top:82px}
+  .hero p{font-size:11.5px}
+  .stats{gap:14px}
+}
+@media (min-width:1100px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <a class="logo" href="#/" aria-label="아케이드 로비">
+      <span class="lgmark">▚</span>
+      <span class="lgtxt">HAMIN<b>ARCADE</b></span>
+    </a>
+    <nav id="nav" aria-label="게임 목록"></nav>
+    <a id="home" class="home" href="#/">◀ 로비</a>
+    <button id="fs" class="fs" aria-label="전체 화면" title="전체 화면">⛶</button>
+  </header>
+  <main id="main"></main>
+</div>
+<noscript><div style="padding:24px;color:#cfe;font-family:monospace">JavaScript가 필요합니다.</div></noscript>
+<script>
+/* HAMIN ARCADE — 통합 로비 & 게임 라우터 */
+(function () {
+  'use strict';
+
+  const GAMES = [
+    {
+      id: 'overclock', glyph: '◉', c: '#33e6ff', c2: '#ff3d9a',
+      title: 'OVERCLOCK SURVIVOR', sub: 'NEON SURVIVOR · EXTENDED',
+      state: '확장판', genre: '뱀서라이크 · 생존',
+      desc: '네온 도시와 심층 격자, 두 스테이지에서 버텨라. 무기 7종과 진화 7종, 보스 4종. 새 레일 캐논과 지뢰밭이 추가됐다.',
+      ctrl: 'WASD · 드래그 이동 / SPACE 대시',
+      path: 'overclock.html',
+      rec: function () {
+        const city = read('ns_best'), grid = read('ns_best_grid');
+        const parts = [];
+        if (city && city.time) parts.push('CITY ' + fmtTime(city.time));
+        if (grid && grid.time) parts.push('GRID ' + fmtTime(grid.time));
+        const clear = (city && city.win) || (grid && grid.win);
+        if (!parts.length) return '기록 없음';
+        return parts.join(' · ') + (clear ? ' · CLEAR' : '');
+      },
+      badges: function () {
+        const grid = read('ns_best_grid');
+        return grid && grid.win ? 'GRID CLEAR' : '';
+      }
+    },
+    {
+      id: 'bullet', glyph: '✦', c: '#ff3d9a', c2: '#ffd166',
+      title: 'NEON BULLET STORM', sub: 'BULLET HELL · BOSS RUSH',
+      state: '신규', genre: '탄막 슈팅',
+      desc: '다섯 보스가 차례로 내려온다. 작은 판정점으로 탄막을 비집고, 폭탄과 오버드라이브로 길을 열어라.',
+      ctrl: 'WASD·드래그 / SPACE 폭탄 / SHIFT OD',
+      path: 'bullet.html',
+      rec: function () {
+        const b = read('bs_best');
+        if (!b || !b.score) return '기록 없음';
+        return 'BEST ' + num(b.score) + ' · BOSS ' + b.stage + (b.clear ? ' CLEAR' : '');
+      },
+      badges: function () {
+        const b = read('bs_best');
+        return b && b.clear ? 'ALL CLEAR' : '';
+      }
+    },
+    {
+      id: 'deck', glyph: '♜', c: '#9d7bff', c2: '#33e6ff',
+      title: 'VOID ARCHIVE', sub: '공백 기록 · DECKBUILDER',
+      state: '신규', genre: '턴제 덱빌딩 카드 RPG',
+      desc: '카드를 모아 삼층의 기록관을 내려가라. 적의 의도를 읽고 에너지 3 안에서 한 턴을 설계하라. 카드 22종 · 유물 10종 · 보스 3종.',
+      ctrl: '카드 클릭/탭 · 턴 종료',
+      path: 'deck.html',
+      rec: function () {
+        const d = read('dp_best');
+        if (!d || !d.score) return '기록 없음';
+        return 'ACT ' + d.act + ' · ' + num(d.score) + ' pts' + (d.win ? ' CLEAR' : '');
+      },
+      badges: function () {
+        const d = read('dp_best');
+        return d && d.win ? 'CLEAR' : '';
+      }
+    },
+    {
+      id: 'sheol', glyph: '◈', c: '#ff5c7a', c2: '#8b5cff',
+      title: 'SHEOL // 심연 기록', sub: 'TURN-BASED ROGUELIKE',
+      state: '수록', genre: '턴제 로그라이크',
+      desc: '자작 환상체 도감으로 만든 B1F~B6F. 유물 25종과 보스 2종, 매번 달라지는 심연의 지도.',
+      ctrl: '방향키 · 탭 이동 / 공격',
+      path: 'sheol.html',
+      rec: function () {
+        const s = read('sheol_best_v1');
+        if (!s || !s.floor) return '기록 없음';
+        return 'B' + s.floor + 'F · ' + num(s.kills) + ' KILL · LV ' + (s.lvl || 1);
+      },
+      badges: function () { return ''; }
+    }
+  ];
+
+  const nav = document.getElementById('nav');
+  const main = document.getElementById('main');
+  const home = document.getElementById('home');
+  const fsBtn = document.getElementById('fs');
+
+  function read(key) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function fmtTime(t) {
+    const s = Math.max(0, Math.floor(t || 0));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  /* ── 네비게이션 ─────────────────────────────── */
+  function renderNav(active) {
+    nav.innerHTML = GAMES.map(function (g, i) {
+      return '<a class="chip' + (active === g.id ? ' on' : '') + '" href="#/' + g.id + '" style="--c:' + g.c + '" title="' + g.title + '">' +
+        '<i>' + g.glyph + '</i>' + shortName(g) + '</a>';
+    }).join('');
+  }
+  function shortName(g) {
+    return { overclock: '오버클럭', bullet: '탄막', deck: '카드', sheol: 'SHEOL' }[g.id] || g.title;
+  }
+
+  /* ── 로비 ───────────────────────────────────── */
+  function renderLobby() {
+    document.title = 'HAMIN ARCADE — 네온 웹게임 아케이드';
+    main.className = 'lobby';
+    main.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'lobby';
+    let cards = '';
+    GAMES.forEach(function (g, i) {
+      const badge = g.badges ? g.badges() : '';
+      cards += '<a class="gcard" href="#/' + g.id + '" style="--c:' + g.c + ';--c2:' + g.c2 + '">' +
+        '<div class="gart"><span class="gnum">0' + (i + 1) + '</span>' +
+        '<span class="gstate">' + g.state + '</span>' +
+        '<span class="glyph">' + g.glyph + '</span><span class="gplay">▶</span></div>' +
+        '<div class="gbody">' +
+        '<div class="gtitle">' + g.title + '</div>' +
+        '<div class="gsub">' + g.sub + (badge ? ' · ' + badge : '') + '</div>' +
+        '<div class="gdesc">' + g.desc + '</div>' +
+        '<div class="gmeta"><div class="gctrl"><b>조작</b><br>' + g.ctrl + '</div>' +
+        '<div class="grec" data-rec="' + g.id + '"><span>BEST</span>' + g.rec() + '</div></div>' +
+        '</div></a>';
+    });
+    wrap.innerHTML =
+      '<section class="hero">' +
+      '<div class="kicker">ONE SCREEN · FOUR GAMES</div>' +
+      '<h1><span>HAMIN ARCADE</span><em>네온 게임장</em></h1>' +
+      '<p>네 개의 게임을 한 화면에 담았다. 위쪽 게임 탭이나 카드를 눌러 바로 갈아타고, 상단 <b style="color:#bfe9ff">◀ 로비</b>로 언제든 돌아오면 된다.</p>' +
+      '<div class="stats"><div><b>4</b>GAMES</div><div><b>∞</b>RETRY</div><div><b>LOCAL</b>RECORDS</div><div><b>60</b>FPS</div></div>' +
+      '</section>' +
+      '<section class="grid">' + cards + '</section>' +
+      '<div class="foot">HAMIN ARCADE v1.0 · 2026 · 키보드 <b>1–4</b>로 바로 시작<br>기록은 이 브라우저에만 저장됩니다</div>';
+    main.appendChild(wrap);
+    renderNav(null);
+    home.classList.add('hide');
+    startRecordRefresh();
+  }
+
+  /* ── 게임 열기 ──────────────────────────────── */
+  let recordTimer = null;
+  let curId = null;
+
+  function startRecordRefresh() {
+    if (recordTimer) return;
+    recordTimer = setInterval(function () {
+      if (!document.querySelector('.lobby')) { clearInterval(recordTimer); recordTimer = null; return; }
+      GAMES.forEach(function (g) {
+        const el = document.querySelector('[data-rec="' + g.id + '"]');
+        if (el) el.innerHTML = '<span>BEST</span>' + g.rec();
+      });
+    }, 2500);
+  }
+
+  function openGame(id) {
+    const g = GAMES.find(function (x) { return x.id === id; });
+    if (!g) { location.hash = '#/'; return; }
+    curId = id;
+    if (recordTimer) { clearInterval(recordTimer); recordTimer = null; }
+    document.title = g.title + ' — HAMIN ARCADE';
+    main.className = 'playing';
+    main.innerHTML = '';
+    const load = document.createElement('div');
+    load.className = 'loading';
+    load.innerHTML = '<div class="spin"></div><div>LOADING ' + g.title + '</div>';
+    const fr = document.createElement('iframe');
+    fr.id = 'gameframe';
+    fr.title = g.title;
+    fr.src = g.path;
+    fr.setAttribute('allow', 'autoplay; fullscreen; gamepad; clipboard-write');
+    fr.addEventListener('load', function () { load.remove(); });
+    setTimeout(function () { if (load.parentNode) load.remove(); }, 9000);
+    main.appendChild(fr);
+    main.appendChild(load);
+    renderNav(id);
+    home.classList.remove('hide');
+  }
+
+  /* ── 라우터 ─────────────────────────────────── */
+  function route() {
+    const id = (location.hash || '#/').replace(/^#\/?/, '');
+    if (!id) renderLobby();
+    else openGame(id);
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('keydown', function (e) {
+    if (e.key >= '1' && e.key <= '4' && !document.querySelector('#gameframe')) {
+      location.hash = '#/' + GAMES[parseInt(e.key, 10) - 1].id;
+    }
+  });
+
+  /* ── 전체 화면 ──────────────────────────────── */
+  fsBtn.addEventListener('click', function () {
+    const el = document.getElementById('app');
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  });
+
+  route();
+})();
+
+</script>
+</body>
+</html>

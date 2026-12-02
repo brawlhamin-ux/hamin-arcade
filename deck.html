@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070512">
+<meta name="description" content="VOID ARCHIVE — 턴제 덱빌딩 카드 RPG">
+<title>VOID ARCHIVE // 공백 기록</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070512'/%3E%3Cpath d='M16 4l9 7v10l-9 7-9-7V11z' fill='none' stroke='%239d7bff' stroke-width='2'/%3E%3Cpath d='M16 10v12M10 16h12' stroke='%2333e6ff' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#070512; --panel:#0d0a20; --panel2:#120e2a; --line:rgba(140,120,220,.22);
+  --ink:#eef0ff; --dim:#9a97bf; --vio:#9d7bff; --cyan:#33e6ff; --red:#ff5c7a; --gold:#ffd166; --green:#7dffc4;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",monospace;
+}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"Pretendard","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%,rgba(120,70,255,.22),transparent 70%),
+    radial-gradient(ellipse 70% 45% at 85% 110%,rgba(255,61,154,.12),transparent 70%),
+    var(--bg)}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+  background:rgba(6,4,16,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:5}
+.brand{font:800 12px var(--mono);letter-spacing:.18em;color:var(--ink);white-space:nowrap}
+.brand span{color:var(--vio);text-shadow:0 0 12px rgba(157,123,255,.8)}
+.meta{flex:1;text-align:center;font:600 9.5px var(--mono);letter-spacing:.16em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menubtn{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:rgba(20,16,44,.8);
+  color:#cdc6ff;font:700 15px var(--mono);cursor:pointer;line-height:1}
+#screen{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.menu{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,3,12,.82);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.menu.hidden{display:none}
+.menupanel{display:flex;flex-direction:column;gap:10px;width:min(300px,86vw);padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.mt{font:800 14px var(--mono);letter-spacing:.3em;text-align:center;color:var(--vio);margin-bottom:6px}
+.mhint{margin-top:6px;text-align:center;font:500 9.5px var(--mono);letter-spacing:.08em;color:#6d6a8f}
+
+/* ── 공용 버튼 ─────────────────────────────── */
+.btn{width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(24,18,52,.8);
+  color:#dcd8ff;font:700 12.5px var(--mono);letter-spacing:.12em;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(100deg,#7f5cff,#b98cff 55%,#dcc6ff);color:#120826;border-color:transparent;
+  box-shadow:0 0 22px rgba(157,123,255,.4)}
+.btn.ghost{background:transparent;color:#9a97bf}
+.btn:disabled{opacity:.4;cursor:default}
+.rowbtns{display:flex;gap:8px;width:100%}
+
+/* ── 타이틀 ────────────────────────────────── */
+.titlewrap{max-width:640px;margin:auto;padding:8px 0 24px}
+.kicker{font:700 9.5px var(--mono);letter-spacing:.42em;color:var(--red);text-shadow:0 0 16px rgba(255,92,122,.7)}
+h1{font:900 clamp(30px,8vw,54px)/1 var(--mono);letter-spacing:.02em;margin:12px 0 0}
+h1 span{display:block;color:#fff;text-shadow:0 0 20px rgba(157,123,255,.75),0 0 60px rgba(90,50,220,.6)}
+h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-spacing:.32em;margin-top:8px;
+  text-shadow:0 0 18px rgba(51,230,255,.7)}
+.tag{margin:16px 0 0;font-size:12.5px;line-height:1.65;letter-spacing:.03em;color:var(--dim);word-break:keep-all}
+.titleart{display:flex;justify-content:center;gap:10px;margin:22px 0 4px}
+.orb{width:44px;height:44px;border-radius:50%;border:1px solid rgba(157,123,255,.5);display:flex;align-items:center;justify-content:center;
+  font-size:19px;background:radial-gradient(circle at 40% 35%,rgba(157,123,255,.35),rgba(10,8,24,.9));box-shadow:0 0 20px rgba(120,80,255,.25)}
+.startbtn{margin-top:22px;width:min(320px,100%);padding:14px 26px;border:0;border-radius:999px;cursor:pointer;
+  font:800 14px var(--mono);letter-spacing:.24em;color:#0b0618;
+  background:linear-gradient(95deg,#6ff2ff,#b39cff 55%,#ffc6f0);
+  box-shadow:0 0 28px rgba(120,180,255,.45)}
+.startbtn:active{transform:translateY(1px)}
+.bestline{margin-top:16px;font:700 10.5px var(--mono);letter-spacing:.1em;color:var(--gold)}
+.how{margin-top:18px;display:flex;flex-direction:column;gap:5px;font:500 10.5px var(--mono);letter-spacing:.03em;color:#7f7aa6;text-align:left}
+.how b{color:#bcb4ee}
+.ver{margin-top:14px;font:500 9px var(--mono);letter-spacing:.18em;color:#4d496e}
+
+/* ── 맵 ────────────────────────────────────── */
+.maphead{text-align:center;margin:2px 0 12px}
+.actname{font:800 16px var(--mono);letter-spacing:.14em;color:#fff}
+.actsub{margin-top:4px;font:500 10px var(--mono);letter-spacing:.12em;color:var(--dim)}
+.route{width:min(440px,100%);margin:0 auto;display:flex;flex-direction:column-reverse;gap:12px;padding-bottom:12px}
+.route .mnode{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:13px;
+  background:linear-gradient(120deg,rgba(22,16,50,.9),rgba(10,8,24,.9))}
+.route .mnode.done{opacity:.35;border-style:dashed}
+.route .mnode.cur{border-color:rgba(157,123,255,.75);box-shadow:0 0 0 1px rgba(157,123,255,.5),0 0 22px rgba(157,123,255,.18);cursor:pointer}
+.route .mnode.cur:hover{transform:translateY(-1px)}
+.micon{width:38px;height:38px;flex:0 0 38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;
+  background:rgba(157,123,255,.10);border:1px solid rgba(157,123,255,.3)}
+.mname{font:700 12px var(--mono);letter-spacing:.12em;color:#e7e3ff}
+.mdesc{font:500 9.5px var(--mono);letter-spacing:.04em;color:#7f7aa6;margin-top:2px}
+.marrow{margin-left:auto;color:#6b6494;font:700 12px var(--mono)}
+.rowlabel{font:600 8.5px var(--mono);letter-spacing:.3em;color:#544f78;text-align:center}
+
+/* ── 전투 ──────────────────────────────────── */
+.battle{display:flex;flex-direction:column;flex:1;min-height:0;max-width:1040px;width:100%;margin:0 auto}
+.foes{flex:0 0 auto;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 0 4px;min-height:150px;align-items:flex-start}
+.foe{position:relative;width:126px;padding:10px 8px 8px;border-radius:14px;cursor:pointer;
+  border:1px solid rgba(140,120,220,.22);background:linear-gradient(160deg,rgba(24,18,52,.75),rgba(9,7,20,.8));
+  transition:border-color .15s,box-shadow .15s,transform .15s}
+.foe.sel{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(51,230,255,.45),0 0 20px rgba(51,230,255,.16)}
+.foe.dead{opacity:.28;filter:grayscale(1);cursor:default}
+.foe .art{font-size:30px;line-height:1;text-align:center;filter:drop-shadow(0 0 12px rgba(157,123,255,.6))}
+.foe .fname{margin-top:6px;text-align:center;font:700 10px var(--mono);letter-spacing:.06em;color:#e7e3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpline{position:relative;height:6px;margin-top:6px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.hpline i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#ff5c7a,#ff9f43)}
+.hptext{margin-top:3px;text-align:center;font:600 8.5px var(--mono);color:#a9a3cc}
+.intent{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:6px;padding:4px 6px;border-radius:8px;
+  background:rgba(255,92,122,.10);border:1px solid rgba(255,92,122,.28);font:700 10px var(--mono);color:#ffb3c1}
+.intent.def{background:rgba(51,230,255,.08);border-color:rgba(51,230,255,.3);color:#a8f2ff}
+.intent.buf{background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.3);color:#ffe9a8}
+.intent.deb{background:rgba(157,123,255,.10);border-color:rgba(157,123,255,.32);color:#d4c6ff}
+.fstatus{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:5px;min-height:14px}
+.chip{padding:1.5px 5px;border-radius:99px;font:700 8px var(--mono);letter-spacing:.02em;border:1px solid var(--line);color:#c7bfff;background:rgba(157,123,255,.1)}
+.chip.bad{color:#ffb3c1;border-color:rgba(255,92,122,.35);background:rgba(255,92,122,.1)}
+.chip.good{color:#a8f2ff;border-color:rgba(51,230,255,.32);background:rgba(51,230,255,.08)}
+
+.batlog{flex:0 0 auto;min-height:24px;margin:6px 0;text-align:center;font:500 10.5px var(--mono);letter-spacing:.02em;color:#a9a3cc;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batlog b{color:#fff}
+
+.pbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;border:1px solid var(--line);
+  background:linear-gradient(120deg,rgba(20,15,46,.92),rgba(9,7,22,.92))}
+.pinfo{min-width:0;flex:1}
+.pname{font:700 10.5px var(--mono);letter-spacing:.1em;color:#e7e3ff;display:flex;align-items:center;gap:6px}
+.pname .shield{color:#a8f2ff}
+.php{height:7px;margin-top:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.php i{display:block;height:100%;background:linear-gradient(90deg,#7dffc4,#33e6ff);border-radius:99px}
+.pstat{margin-top:3px;font:600 8.5px var(--mono);color:#8f89b6}
+.energy{width:52px;height:52px;flex:0 0 52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:1px solid rgba(255,209,102,.5);background:radial-gradient(circle at 40% 35%,rgba(255,209,102,.35),rgba(20,14,30,.9));
+  box-shadow:0 0 18px rgba(255,209,102,.18)}
+.energy b{font:800 17px var(--mono);color:#ffe9a8;line-height:1}
+.energy span{font:600 7px var(--mono);letter-spacing:.14em;color:#b8a97a}
+.endbtn{flex:0 0 auto;padding:11px 14px;border-radius:11px;border:1px solid rgba(51,230,255,.4);background:rgba(16,32,48,.7);
+  color:#bdf4ff;font:700 11px var(--mono);letter-spacing:.1em;cursor:pointer}
+.endbtn:active{transform:translateY(1px)}
+.endbtn:disabled{opacity:.4}
+
+.piles{flex:0 0 auto;display:flex;justify-content:space-between;margin:6px 2px 0;font:600 9px var(--mono);letter-spacing:.08em;color:#77719c}
+.hand{flex:0 0 auto;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:8px 2px 14px;justify-content:center;
+  scrollbar-width:thin}
+.card{position:relative;flex:0 0 106px;width:106px;min-height:146px;padding:9px 8px 8px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--cl,#9d7bff);background:linear-gradient(165deg,rgba(30,22,64,.96),rgba(10,8,22,.98));
+  box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 22px rgba(157,123,255,.08);
+  display:flex;flex-direction:column;text-align:left;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-6px)}
+.card:active{transform:translateY(-2px)}
+.card.dis{opacity:.45;cursor:not-allowed;transform:none}
+.card .cost{position:absolute;top:-7px;left:-7px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:800 12px var(--mono);color:#0b0618;background:linear-gradient(150deg,#ffe9a8,#ffd166);border:1px solid #fff3c4;
+  box-shadow:0 0 12px rgba(255,209,102,.5)}
+.card .ctype{font:700 7px var(--mono);letter-spacing:.18em;color:var(--cl);text-transform:uppercase}
+.card .cname{margin-top:3px;font:800 11.5px var(--mono);letter-spacing:.02em;color:#fff;line-height:1.2}
+.card .cdesc{flex:1;margin-top:6px;font:500 9.5px/1.45 var(--mono);letter-spacing:0;color:#b9b3dd;word-break:keep-all}
+.card .cfoot{margin-top:6px;font:600 7.5px var(--mono);letter-spacing:.1em;color:#6f6996}
+.card.up{border-color:#ffd166;box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 16px rgba(255,209,102,.18)}
+.card.up .cname{color:#ffe9a8}
+
+/* ── 보상 / 휴식 / 결과 ────────────────────── */
+.panel{width:min(560px,100%);margin:auto;border:1px solid var(--line);border-radius:18px;padding:20px 18px;
+  background:linear-gradient(160deg,rgba(20,15,44,.92),rgba(8,6,20,.94));box-shadow:0 18px 60px rgba(0,0,0,.5)}
+.ptitle{text-align:center;font:800 15px var(--mono);letter-spacing:.22em;color:#fff}
+.psub{margin-top:6px;text-align:center;font:500 10.5px var(--mono);letter-spacing:.06em;color:var(--dim);line-height:1.6}
+.rewards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.rewards .card{flex:0 0 120px;width:120px;min-height:160px}
+.relics{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.relicopt{display:flex;gap:12px;align-items:center;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(20,15,44,.7);cursor:pointer;color:#e7e3ff}
+.relicopt:hover{border-color:rgba(255,209,102,.55)}
+.relicopt .ri{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:rgba(255,209,102,.1);border:1px solid rgba(255,209,102,.3);color:#ffe9a8}
+.relicopt .rn{font:700 11px var(--mono);letter-spacing:.06em}
+.relicopt .rd{margin-top:2px;font:500 9.5px var(--mono);color:#8f89b6;line-height:1.45}
+.relicbar{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.relicbar .rb{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;
+  border:1px solid rgba(255,209,102,.28);background:rgba(255,209,102,.07);color:#ffe9a8}
+.big{font:900 clamp(24px,6vw,36px)/1.1 var(--mono);letter-spacing:.04em}
+.win{color:var(--green);text-shadow:0 0 22px rgba(125,255,196,.7)}
+.lose{color:var(--red);text-shadow:0 0 22px rgba(255,92,122,.6)}
+.statrows{margin-top:16px;border-top:1px solid var(--line)}
+.statrow{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid rgba(140,120,220,.1);
+  font:500 10.5px var(--mono);letter-spacing:.06em;color:#8f89b6}
+.statrow b{color:#fff}
+.restopts{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:99px;
+  background:rgba(30,22,60,.95);border:1px solid rgba(157,123,255,.5);font:600 10.5px var(--mono);letter-spacing:.06em;
+  color:#e7e3ff;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
+@media (max-width:640px){
+  #screen{padding:10px}
+  .foes{gap:7px;min-height:140px}
+  .foe{width:104px;padding:8px 6px 7px}
+  .foe .art{font-size:25px}
+  .pbar{gap:7px;padding:8px}
+  .energy{width:44px;height:44px;flex-basis:44px}
+  .endbtn{padding:10px 11px;font-size:10px}
+  .hand{justify-content:flex-start;padding-left:2px}
+  .card{flex:0 0 96px;width:96px;min-height:138px}
+  .card .cname{font-size:10.5px}
+  .card .cdesc{font-size:9px}
+}
+@media (min-height:900px){
+  .foes{min-height:200px}
+  .foe{width:140px}
+  .card{flex-basis:118px;width:118px;min-height:162px}
+}
+
+/* 모바일 손패: 전부 보이도록 줄바꿈 */
+@media (max-width:640px){
+  .hand{flex-wrap:wrap;overflow:visible;justify-content:center;gap:6px;padding:10px 0 6px}
+  .hand .card{flex:0 0 30.5%;width:30.5%;max-width:116px;min-height:126px;height:auto}
+  .hand .card .cname{font-size:10px}
+  .hand .card .cdesc{font-size:8.5px;line-height:1.4}
+  .hand .card .cfoot{font-size:7px}
+  .brand{font-size:10px;letter-spacing:.1em}
+  .meta{font-size:8px;letter-spacing:.1em}
+  .batlog{font-size:9.5px}
+  .pname{font-size:9.5px}
+  .foes{min-height:132px;padding-top:10px}
+  .fe .fname{font-size:9px}
+}
+
+/* 하단 정렬 + 보상 카드 3열 */
+.battle{min-height:100%;justify-content:center}
+.hand{margin-top:0}
+@media (max-width:640px){
+  .rewards .card{flex:0 0 31%;width:31%;max-width:120px;min-height:150px}
+  .rewards .card .cname{font-size:10px}
+  .rewards .card .cdesc{font-size:8.5px;line-height:1.35}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span>VOID</span> ARCHIVE</div>
+    <div class="meta" id="meta"></div>
+    <button class="menubtn" id="menuBtn" aria-label="메뉴">≡</button>
+  </header>
+  <main id="screen"></main>
+  <div id="menu" class="menu hidden">
+    <div class="menupanel">
+      <div class="mt">PAUSED</div>
+      <button class="btn primary" data-menu="resume">계속하기</button>
+      <button class="btn" data-menu="title">타이틀로</button>
+      <div class="mhint">진행 중인 런은 저장되지 않습니다.</div>
+    </div>
+  </div>
+</div>
+<noscript><div style="color:#cfe;font-family:monospace;padding:24px">이 게임은 JavaScript가 필요합니다.</div></noscript>
+<script>
+/* VOID ARCHIVE // 공백 기록 — 턴제 덱빌딩 카드 RPG
+ * 외부 라이브러리 없음. DOM 렌더 + Web Audio 신디사이저.
+ */
+(function () {
+  'use strict';
+
+  /* ── 유틸 ───────────────────────────────────────────── */
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  class Sfx {
+    constructor() { this.ctx = null; }
+    ensure() {
+      if (this.ctx) return this.ctx;
+      try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } catch (e) { this.ctx = null; }
+      return this.ctx;
+    }
+    resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume().catch(function () {}); }
+    tone(f, d, t, v, slide) {
+      const c = this.ensure(); if (!c) return;
+      try {
+        const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
+        o.type = t || 'triangle'; o.frequency.setValueAtTime(f, n);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), n + d);
+        g.gain.setValueAtTime(v || 0.03, n); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+        o.connect(g); g.connect(c.destination); o.start(n); o.stop(n + d + 0.02);
+      } catch (e) {}
+    }
+    click() { this.tone(640, 0.05, 'square', 0.02, 900); }
+    hit() { this.tone(220, 0.08, 'sawtooth', 0.035, 120); }
+    block() { this.tone(420, 0.08, 'triangle', 0.03, 620); }
+    hurt() { this.tone(140, 0.16, 'sawtooth', 0.05, 70); }
+    win() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.04), i * 90)); }
+    lose() { [220, 180, 120].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'sawtooth', 0.05), i * 160)); }
+    card() { this.tone(880, 0.045, 'triangle', 0.018, 1180); }
+  }
+  const sfx = new Sfx();
+
+  /* ── 카드 ───────────────────────────────────────────── */
+  const CARDS = {
+    strike: { id: 'strike', name: '일격', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 6 }, up: { dmg: 3 }, desc: (v) => v.dmg + ' 피해를 준다.' },
+    guard: { id: 'guard', name: '방어', cost: 1, type: 'skill', color: '#6fd8ff', eff: { block: 5 }, up: { block: 3 }, desc: (v) => '방어도 ' + v.block + ' 획득.' },
+    ember: { id: 'ember', name: '불씨', cost: 1, type: 'attack', color: '#ff9f6b', eff: { dmg: 4, poison: 2 }, up: { dmg: 2, poison: 1 }, desc: (v) => v.dmg + ' 피해. 부식 ' + v.poison + '.' },
+
+    flurry: { id: 'flurry', name: '연격', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 3, hits: 3 }, up: { dmg: 1 }, desc: (v) => v.dmg + ' 피해 ×3.' },
+    heavy: { id: 'heavy', name: '강타', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 15 }, up: { dmg: 5 }, desc: (v) => v.dmg + ' 피해.' },
+    dodge: { id: 'dodge', name: '회피', cost: 1, type: 'skill', color: '#6fd8ff', eff: { block: 9 }, up: { block: 4 }, desc: (v) => '방어도 ' + v.block + '.' },
+    focus: { id: 'focus', name: '집중', cost: 0, type: 'skill', color: '#6fd8ff', eff: { draw: 2, exhaust: true }, up: {}, desc: () => '카드 2장 뽑기. 소모.' },
+    sharpen: { id: 'sharpen', name: '예리', cost: 1, type: 'power', color: '#c9a6ff', eff: { selfStr: 2 }, up: { selfStr: 1 }, desc: (v) => '힘 +' + v.selfStr + '.' },
+    rupture: { id: 'rupture', name: '균열', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 6, vuln: 2 }, up: { dmg: 2 }, desc: (v) => v.dmg + ' 피해. 취약 ' + v.vuln + '.' },
+    corrode: { id: 'corrode', name: '부식', cost: 1, type: 'skill', color: '#b6ff8a', eff: { poison: 5 }, up: { poison: 2 }, desc: (v) => '부식 ' + v.poison + ' 부여.' },
+    leech: { id: 'leech', name: '흡수', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 9, heal: 4 }, up: { dmg: 3, heal: 2 }, desc: (v) => v.dmg + ' 피해. 체력 ' + v.heal + ' 회복.' },
+    barricade: { id: 'barricade', name: '방벽', cost: 2, type: 'skill', color: '#6fd8ff', eff: { block: 15 }, up: { block: 5 }, desc: (v) => '방어도 ' + v.block + '.' },
+    twin: { id: 'twin', name: '이중타격', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 6, hits: 2 }, up: { dmg: 2 }, desc: (v) => v.dmg + ' 피해 ×2.' },
+    overdrive: { id: 'overdrive', name: '폭주', cost: 0, type: 'skill', color: '#ffd166', eff: { energy: 2, hpCost: 3, exhaust: true }, up: {}, desc: () => '에너지 +2. 체력 3 소모. 소모.' },
+    sanctuary: { id: 'sanctuary', name: '성역', cost: 1, type: 'skill', color: '#6fd8ff', eff: { block: 6, draw: 1 }, up: { block: 3 }, desc: (v) => '방어도 ' + v.block + '. 카드 1장 뽑기.' },
+    slash: { id: 'slash', name: '참격', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 19 }, up: { dmg: 6 }, desc: (v) => v.dmg + ' 피해.' },
+    plague: { id: 'plague', name: '역병', cost: 2, type: 'skill', color: '#b6ff8a', eff: { poison: 4, all: true }, up: { poison: 2 }, desc: (v) => '모든 적에게 부식 ' + v.poison + '.' },
+    mend: { id: 'mend', name: '재생', cost: 1, type: 'skill', color: '#7dffc4', eff: { heal: 7, exhaust: true }, up: { heal: 3 }, desc: (v) => '체력 ' + v.heal + ' 회복. 소모.' },
+    ward: { id: 'ward', name: '수호', cost: 1, type: 'skill', color: '#6fd8ff', eff: { block: 6, selfStr: 1 }, up: { block: 2 }, desc: (v) => '방어도 ' + v.block + '. 힘 +' + v.selfStr + '.' },
+    execute: { id: 'execute', name: '집행', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 10, exec: true }, up: { dmg: 4 }, desc: (v) => v.dmg + ' 피해. 대상 체력 30% 이하면 2배.' },
+    fracture: { id: 'fracture', name: '파열', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 5, vuln: 1 }, up: { dmg: 2 }, desc: (v) => v.dmg + ' 피해. 취약 ' + v.vuln + '.' },
+    surge: { id: 'surge', name: '쇄도', cost: 0, type: 'skill', color: '#ffd166', eff: { draw: 1, energy: 1, exhaust: true }, up: {}, desc: () => '카드 1장 뽑기. 에너지 +1. 소모.' },
+    grace: { id: 'grace', name: '은총', cost: 2, type: 'skill', color: '#7dffc4', eff: { heal: 9, block: 6 }, up: { heal: 3, block: 3 }, desc: (v) => '체력 ' + v.heal + ' 회복. 방어도 ' + v.block + '.' }
+  };
+  const POOL = Object.keys(CARDS).filter((k) => ['strike', 'guard', 'ember'].indexOf(k) < 0);
+  const TYPE_LABEL = { attack: 'ATTACK', skill: 'SKILL', power: 'POWER' };
+  let UID = 1;
+  const inst = (id, up) => ({ uid: UID++, id: id, up: !!up });
+  const values = (c) => {
+    const d = CARDS[c.id];
+    const v = Object.assign({}, d.eff);
+    if (c.up && d.up) for (const k in d.up) v[k] = (v[k] || 0) + d.up[k];
+    return v;
+  };
+
+  /* ── 유물 ───────────────────────────────────────────── */
+  const RELICS = {
+    fragment: { id: 'fragment', name: '월광의 파편', icon: '☾', desc: '전투 시작 시 힘 +1.' },
+    lens: { id: 'lens', name: '잔향의 렌즈', icon: '◉', desc: '매 턴 카드 1장 추가로 뽑기.' },
+    shroud: { id: 'shroud', name: '은빛 수의', icon: '✧', desc: '최대 체력 +20, 즉시 회복.' },
+    pact: { id: 'pact', name: '피의 서약', icon: '†', desc: '공격 카드 피해 +2. 전투 승리 시 체력 3 회복.' },
+    heart: { id: 'heart', name: '공허의 심장', icon: '◈', desc: '에너지 +1. 최대 체력 -10.' },
+    mirror: { id: 'mirror', name: '거울 조각', icon: '▤', desc: '전투 시작 시 방어도 10.' },
+    crown: { id: 'crown', name: '잊힌 왕관', icon: '♛', desc: '전투 첫 턴에 카드 2장 추가 드로우.' },
+    bell: { id: 'bell', name: '침묵의 종', icon: '♢', desc: '매 턴 시작 시 모든 적에게 1 피해.' },
+    thorn: { id: 'thorn', name: '가시 왕관', icon: '✵', desc: '적이 공격할 때 그 적에게 2 피해.' },
+    vein: { id: 'vein', name: '기록의 혈관', icon: '⌁', desc: '전투 승리 시 최대 체력 +2, 체력 +2.' }
+  };
+
+  /* ── 적 ─────────────────────────────────────────────── */
+  const A = (dmg, hits) => ({ t: 'attack', dmg: dmg, hits: hits || 1 });
+  const BL = (block) => ({ t: 'block', block: block });
+  const BU = (str) => ({ t: 'buff', str: str });
+  const DB = (status, amount) => ({ t: 'debuff', status: status, amount: amount });
+  const HL = (n) => ({ t: 'heal', heal: n });
+
+  const ENEMIES = {
+    moth: { name: '기록의 나방', art: '🦋', hp: 32, color: '#9d7bff', pattern: [A(6), A(4, 2), DB('weak', 1)] },
+    scribe: { name: '잊힌 사서', art: '📜', hp: 44, color: '#8fb6ff', pattern: [A(5, 2), BL(6), A(10)] },
+    hound: { name: '균열 사냥개', art: '🐺', hp: 38, color: '#ff8a6b', pattern: [A(7), A(5), DB('vuln', 1)] },
+    watcher: { name: '감시자 코어', art: '👁', hp: 80, color: '#33e6ff', elite: true, pattern: [BU(2), A(9), A(6, 2), DB('vuln', 1)] },
+    lantern: {
+      name: '등불지기', art: '🕯️', hp: 135, color: '#ffb347', boss: true,
+      pattern: [A(9), BL(8), A(6), BU(2), A(13)],
+      rage: [A(7, 2), A(15), BU(3), DB('weak', 2), A(8, 2)]
+    },
+
+    nun: { name: '침묵의 수녀', art: '⛪', hp: 58, color: '#c9a6ff', pattern: [A(8), DB('weak', 2), A(5, 3)] },
+    knight: { name: '무결점 기사', art: '⚔️', hp: 72, color: '#9fd8ff', pattern: [BL(10), A(12), A(8), BL(6)] },
+    crawler: { name: '기록벌레', art: '🐛', hp: 50, color: '#b6ff8a', pattern: [A(4, 3), DB('vuln', 1), A(9)] },
+    hunter: { name: '심연 사냥꾼', art: '🏹', hp: 108, color: '#ff5c7a', elite: true, pattern: [A(7, 2), DB('vuln', 2), BU(2), A(14)] },
+    delegate: {
+      name: '심연의 대리자', art: '🕳️', hp: 200, color: '#8a5cff', boss: true,
+      pattern: [A(11), DB('weak', 2), A(7, 2), BL(12), BU(3), A(16)],
+      rage: [A(9, 3), A(18), DB('vuln', 2), BU(4), A(12, 2)]
+    },
+
+    wraith: { name: '공백의 망령', art: '👻', hp: 74, color: '#d4d0ff', pattern: [A(9), A(6, 2), DB('weak', 2), HL(6)] },
+    echo: { name: '메아리 기사', art: '🛡️', hp: 90, color: '#7df9ff', pattern: [BL(12), A(14), A(9), DB('vuln', 2)] },
+    terminator: { name: '종결자', art: '🤖', hp: 145, color: '#ff7b8a', elite: true, pattern: [A(11, 2), BU(3), BL(15), A(20), DB('weak', 2)] },
+    sovereign: {
+      name: '공백의 군주', art: '👑', hp: 300, color: '#ffd166', boss: true,
+      pattern: [A(12), DB('vuln', 2), A(8, 2), BL(15), BU(3), A(18)],
+      rage: [A(10, 3), A(22), BU(4), DB('weak', 2), A(14, 2), BL(20)]
+    }
+  };
+
+  const ACTS = [
+    {
+      name: 'B1F · 관측소', sub: '버려진 관측 기록이 뒤척인다.',
+      normals: [['moth'], ['moth', 'moth'], ['scribe', 'moth'], ['hound', 'hound'], ['scribe', 'hound']],
+      elites: [['watcher'], ['watcher', 'moth']],
+      boss: 'lantern'
+    },
+    {
+      name: 'B3F · 기록보관소', sub: '읽히지 않은 기록이 쌓여 있다.',
+      normals: [['nun', 'crawler'], ['knight'], ['crawler', 'crawler'], ['nun']],
+      elites: [['hunter'], ['hunter', 'crawler']],
+      boss: 'delegate'
+    },
+    {
+      name: 'B6F · 심연의 문', sub: '공백 그 자체가 문을 지킨다.',
+      normals: [['wraith', 'echo'], ['echo', 'echo'], ['wraith', 'wraith'], ['wraith', 'echo', 'echo']],
+      elites: [['terminator'], ['terminator', 'wraith']],
+      boss: 'sovereign'
+    }
+  ];
+
+  const MAP_LAYOUT = [
+    [{ type: 'battle' }, { type: 'battle' }],
+    [{ type: 'battle' }, { type: 'elite' }],
+    [{ type: 'rest' }, { type: 'treasure' }],
+    [{ type: 'battle' }, { type: 'elite' }],
+    [{ type: 'battle' }, { type: 'rest' }]
+  ];
+  const NODE_INFO = {
+    battle: { icon: '⚔', name: '전투', desc: '기록의 잔재와 싸운다. 카드 보상.' },
+    elite: { icon: '☠', name: '정예', desc: '강력한 적. 카드 + 유물 보상.' },
+    rest: { icon: '✚', name: '휴식', desc: '체력을 회복하거나 카드를 단련한다.' },
+    treasure: { icon: '◈', name: '보물', desc: '유물을 하나 얻는다.' },
+    boss: { icon: '👑', name: '보스', desc: '층의 주인. 쓰러뜨리면 다음 층으로.' }
+  };
+
+  /* ── 게임 상태 ──────────────────────────────────────── */
+  let R = null;      // 런
+  let B = null;      // 전투
+  let ui = 'title';
+  let paused = false;
+  let lastReward = [];
+  let lastRelics = [];
+  let toastT = null;
+
+  function relicOwned(id) { return R && R.relics.indexOf(id) >= 0; }
+  function relicCount() { return R ? R.relics.length : 0; }
+  function hasRelic(id) { return !!R && R.relics.indexOf(id) >= 0; }
+  function energyMax() { return 3 + (hasRelic('heart') ? 1 : 0); }
+  function drawBonus() { return hasRelic('lens') ? 1 : 0; }
+  function atkBonus() { return hasRelic('pact') ? 2 : 0; }
+
+  function newRun() {
+    const deck = [];
+    for (let i = 0; i < 5; i++) deck.push(inst('strike'));
+    for (let i = 0; i < 4; i++) deck.push(inst('guard'));
+    deck.push(inst('ember'));
+    return {
+      act: 0, row: 0, hp: 70, maxHp: 70, deck: deck, relics: [],
+      map: MAP_LAYOUT.map((r) => r.map((n) => ({ type: n.type }))),
+      score: 0, battles: 0, kills: 0, started: Date.now()
+    };
+  }
+
+  function startRun() {
+    R = newRun();
+    B = null; paused = false;
+    ui = 'map';
+    hideMenu();
+    render();
+  }
+
+  function loadBest() {
+    try { const raw = localStorage.getItem('dp_best'); if (raw) return JSON.parse(raw); } catch (e) {}
+    return { act: 0, score: 0, win: false };
+  }
+  function saveBest(win) {
+    const b = loadBest();
+    const cur = {
+      act: Math.max(R ? R.act + 1 : 0, b.act || 0),
+      score: Math.max(R ? R.score : 0, b.score || 0),
+      win: win || !!b.win
+    };
+    try { localStorage.setItem('dp_best', JSON.stringify(cur)); } catch (e) {}
+    return cur;
+  }
+
+  /* ── 전투 ───────────────────────────────────────────── */
+  function makeEnemy(key, mult) {
+    const t = ENEMIES[key];
+    const hp = Math.max(1, Math.round(t.hp * (mult || 1)));
+    return {
+      key: key, name: t.name, art: t.art, color: t.color,
+      hp: hp, maxHp: hp, block: 0,
+      status: { str: 0, weak: 0, vuln: 0, poison: 0 },
+      pIdx: 0, intent: null, elite: !!t.elite, boss: !!t.boss, dead: false
+    };
+  }
+
+  function startBattle(kind) {
+    const act = ACTS[R.act];
+    let keys;
+    if (kind === 'boss') keys = [act.boss];
+    else if (kind === 'elite') keys = pick(act.elites);
+    else keys = pick(act.normals);
+    const mult = keys.length > 1 ? 0.82 : 1;
+    const foes = keys.map((k) => makeEnemy(k, mult));
+    B = {
+      kind: kind, enemies: foes, hand: [], draw: shuffle(R.deck.slice()),
+      discard: [], exhaust: [], turn: 0, maxEnergy: energyMax(), energy: 0,
+      block: 0, status: { str: 0, weak: 0, vuln: 0, poison: 0 }, sel: 0,
+      log: '전투 시작 — ' + (kind === 'boss' ? '보스' : kind === 'elite' ? '정예' : '전투'),
+      over: false, dmgDealt: 0
+    };
+    if (hasRelic('fragment')) B.status.str += 1;
+    if (hasRelic('mirror')) B.block += 10;
+    foes.forEach(rollIntent);
+    ui = 'battle';
+    startTurn(true);
+  }
+
+  function rollIntent(e) {
+    const t = ENEMIES[e.key];
+    const list = (e.hp < e.maxHp * 0.5 && t.rage) ? t.rage : t.pattern;
+    e.intent = list[e.pIdx % list.length];
+    e.pIdx++;
+  }
+
+  function drawCards(n) {
+    for (let i = 0; i < n; i++) {
+      if (B.hand.length >= 10) break;
+      if (!B.draw.length) {
+        if (!B.discard.length) break;
+        B.draw = shuffle(B.discard.slice());
+        B.discard = [];
+      }
+      B.hand.push(B.draw.pop());
+    }
+  }
+
+  function startTurn(first) {
+    if (!B || B.over) return;
+    B.turn++;
+    B.block = 0;
+    B.energy = B.maxEnergy;
+    // 플레이어 부식
+    if (B.status.poison > 0) {
+      R.hp -= B.status.poison;
+      B.status.poison--;
+      B.log = '부식으로 ' + B.status.poison + 1 + ' 피해.';
+      sfx.hurt();
+      if (R.hp <= 0) { R.hp = 0; return loseBattle(); }
+    }
+    if (hasRelic('bell')) {
+      B.enemies.forEach(function (e) { if (!e.dead) { e.hp -= 1; if (e.hp <= 0) { e.hp = 0; e.dead = true; R.kills++; } } });
+      if (B.enemies.every(function (e) { return e.dead; })) { winBattle(); return; }
+    }
+    drawCards(5 + drawBonus() + (hasRelic('crown') && B.turn === 1 ? 2 : 0));
+    if (!first) B.log = '턴 ' + B.turn + ' — 카드를 사용하라.';
+    render();
+  }
+
+  function intentDamage(e) {
+    if (!e.intent || e.intent.t !== 'attack') return 0;
+    let d = e.intent.dmg + e.status.str;
+    if (e.status.weak > 0) d = Math.floor(d * 0.75);
+    if (B.status.vuln > 0) d = Math.floor(d * 1.5);
+    return Math.max(1, d);
+  }
+
+  function playCard(idx) {
+    if (!B || B.over || paused) return;
+    const c = B.hand[idx];
+    if (!c) return;
+    const d = CARDS[c.id];
+    const v = values(c);
+    if (v.hpCost && R.hp <= v.hpCost) { toast('체력이 부족합니다'); return; }
+    if (d.cost > B.energy) { toast('에너지가 부족합니다'); return; }
+    const target = B.enemies[B.sel] && !B.enemies[B.sel].dead ? B.enemies[B.sel] : B.enemies.find((e) => !e.dead);
+    const parts = [];
+    B.energy -= d.cost;
+    B.hand.splice(idx, 1);
+
+    if (v.hpCost) { R.hp -= v.hpCost; parts.push('체력 -' + v.hpCost); }
+    if (v.selfStr) { B.status.str += v.selfStr; parts.push('힘 +' + v.selfStr); }
+    if (v.block) { B.block += v.block; parts.push('방어 ' + v.block); sfx.block(); }
+    if (v.heal) { R.hp = Math.min(R.maxHp, R.hp + v.heal); parts.push('회복 ' + v.heal); }
+
+    if (v.dmg) {
+      const targets = v.all ? B.enemies.filter((e) => !e.dead) : (target ? [target] : []);
+      targets.forEach((e) => {
+        let dmgBase = v.dmg + B.status.str + atkBonus();
+        if (v.exec && e.hp <= e.maxHp * 0.3) dmgBase *= 2;
+        let hits = v.hits || 1;
+        for (let h = 0; h < hits; h++) {
+          if (e.hp <= 0) break;
+          const dealt = damageEnemy(e, dmgBase);
+          if (h === 0) parts.push(e.name + ' ' + dealt);
+        }
+        if (v.vuln) e.status.vuln += v.vuln;
+        if (v.poison) e.status.poison += v.poison;
+      });
+      if (target && v.vuln && !v.all) parts.push('취약 +' + v.vuln);
+      if (target && v.poison && !v.all) parts.push('부식 +' + v.poison);
+      sfx.hit();
+    } else if (v.poison) {
+      const targets = v.all ? B.enemies.filter((e) => !e.dead) : (target ? [target] : []);
+      targets.forEach((e) => { e.status.poison += v.poison; });
+      parts.push('부식 +' + v.poison);
+    }
+    if (v.draw) { drawCards(v.draw); parts.push(v.draw + '장 드로우'); }
+    if (v.energy) { B.energy += v.energy; parts.push('에너지 +' + v.energy); }
+
+    B.log = d.name + ' — ' + (parts.length ? parts.join(' · ') : '효과 발동');
+    if (v.exhaust) B.exhaust.push(c); else B.discard.push(c);
+    sfx.card();
+    checkWin();
+    if (!B.over) render();
+  }
+
+  function damageEnemy(e, amount) {
+    let dmg = Math.max(1, Math.round(amount));
+    if (B.status.weak > 0) dmg = Math.floor(dmg * 0.75);
+    if (e.status.vuln > 0) dmg = Math.floor(dmg * 1.5);
+    const absorbed = Math.min(e.block, dmg);
+    e.block -= absorbed;
+    const real = dmg - absorbed;
+    e.hp -= real;
+    B.dmgDealt += real;
+    R.score += real;
+    if (e.hp <= 0) { e.hp = 0; e.dead = true; R.kills++; }
+    return dmg;
+  }
+
+  function checkWin() {
+    if (B.enemies.every((e) => e.dead)) winBattle();
+  }
+
+  function winBattle() {
+    if (!B || B.over) return;
+    B.over = true;
+    ui = 'reward';
+    R.battles++;
+    R.score += B.kind === 'boss' ? 1200 : B.kind === 'elite' ? 400 : 180;
+    if (hasRelic('pact')) R.hp = Math.min(R.maxHp, R.hp + 3);
+    if (hasRelic('vein')) { R.maxHp += 2; R.hp = Math.min(R.maxHp, R.hp + 2); }
+    sfx.win();
+    if (B.kind === 'boss') { actCleared(); return; }
+    lastReward = rollRewards(3);
+    lastRelics = [];
+    render();
+  }
+
+  function loseBattle() {
+    B.over = true;
+    ui = 'result';
+    sfx.lose();
+    saveBest(false);
+    render();
+  }
+
+  function endTurn() {
+    if (!B || B.over || paused) return;
+    B.discard = B.discard.concat(B.hand);
+    B.hand = [];
+    B.log = '적의 턴...';
+    render();
+    enemyTurn();
+  }
+
+  function enemyTurn() {
+    const queue = B.enemies.filter((e) => !e.dead);
+    let i = 0;
+    function step() {
+      if (B.over) return;
+      if (i >= queue.length) {
+        // 플레이어 상태 감소
+        if (B.status.weak > 0) B.status.weak--;
+        if (B.status.vuln > 0) B.status.vuln--;
+        if (R.hp <= 0) { loseBattle(); return; }
+        B.enemies.forEach((e) => { if (!e.dead) rollIntent(e); });
+        startTurn(false);
+        return;
+      }
+      const e = queue[i++];
+      if (e.dead) { step(); return; }
+      // 적 부식
+      if (e.status.poison > 0) {
+        e.hp -= e.status.poison;
+        B.log = e.name + ' 부식 ' + e.status.poison + ' 피해';
+        e.status.poison--;
+        if (e.hp <= 0) { e.hp = 0; e.dead = true; R.kills++; }
+      }
+      if (!e.dead && e.intent) {
+        e.block = 0;
+        applyIntent(e);
+      }
+      if (e.status.weak > 0) e.status.weak--;
+      if (e.status.vuln > 0) e.status.vuln--;
+      render();
+      setTimeout(step, 320);
+    }
+    setTimeout(step, 260);
+  }
+
+  function applyIntent(e) {
+    const it = e.intent;
+    if (!it) return;
+    if (it.t === 'attack') {
+      const hits = it.hits || 1;
+      for (let h = 0; h < hits; h++) {
+        if (R.hp <= 0) break;
+        let d = it.dmg + e.status.str;
+        if (e.status.weak > 0) d = Math.floor(d * 0.75);
+        if (B.status.vuln > 0) d = Math.floor(d * 1.5);
+        d = Math.max(1, d);
+        const absorbed = Math.min(B.block, d);
+        B.block -= absorbed;
+        const real = d - absorbed;
+        R.hp -= real;
+        if (real > 0) sfx.hurt(); else sfx.block();
+      }
+      B.log = e.name + '의 공격! ';
+      if (hasRelic('thorn') && !e.dead) {
+        e.hp -= 2;
+        if (e.hp <= 0) { e.hp = 0; e.dead = true; R.kills++; }
+      }
+      if (R.hp <= 0) { R.hp = 0; loseBattle(); }
+    } else if (it.t === 'block') {
+      e.block += it.block;
+      B.log = e.name + ' — 방어 ' + it.block;
+      sfx.block();
+    } else if (it.t === 'buff') {
+      e.status.str += it.str;
+      B.log = e.name + ' — 힘 +' + it.str;
+    } else if (it.t === 'debuff') {
+      B.status[it.status] += it.amount;
+      B.log = e.name + ' — ' + (it.status === 'weak' ? '약화' : '취약') + ' ' + it.amount + ' 부여';
+    } else if (it.t === 'heal') {
+      e.hp = Math.min(e.maxHp, e.hp + it.heal);
+      B.log = e.name + ' — 체력 ' + it.heal + ' 회복';
+    }
+    checkWin();
+  }
+
+  /* ── 보상 ───────────────────────────────────────────── */
+  function rollRewards(n) {
+    const pool = POOL.slice();
+    shuffle(pool);
+    return pool.slice(0, n).map((id) => inst(id));
+  }
+
+  function addCard(c) {
+    R.deck.push(c);
+    sfx.click();
+    advanceAfterBattle();
+  }
+
+  function advanceAfterBattle() {
+    if (B && B.kind === 'elite') {
+      lastRelics = rollRelics(2);
+      ui = 'relic';
+      render();
+      return;
+    }
+    afterNode();
+  }
+
+  function afterNode() {
+    B = null;
+    if (R.row >= R.map.length) {
+      startBattle('boss');
+    } else {
+      ui = 'map';
+      render();
+    }
+  }
+
+  function rollRelics(n) {
+    return Object.keys(RELICS).filter((id) => !relicOwned(id)).sort(() => Math.random() - 0.5).slice(0, n);
+  }
+
+  function takeRelic(id) {
+    if (!id || relicOwned(id)) { afterNode(); return; }
+    R.relics.push(id);
+    if (id === 'shroud') { R.maxHp += 20; R.hp += 20; }
+    if (id === 'heart') { R.maxHp -= 10; R.hp = Math.min(R.hp, R.maxHp); }
+    sfx.win();
+    if (ui === 'actrelict') { ui = 'map'; B = null; render(); return; }
+    afterNode();
+  }
+
+  function actCleared() {
+    ui = 'actclear';
+    if (R.act >= ACTS.length - 1) {
+      ui = 'result';
+      R.cleared = true;
+      saveBest(true);
+      sfx.win();
+    }
+    render();
+  }
+
+  function nextAct() {
+    R.act++;
+    R.row = 0;
+    R.map = MAP_LAYOUT.map((r) => r.map((n) => ({ type: n.type })));
+    R.hp = Math.min(R.maxHp, R.hp + Math.round(R.maxHp * 0.25));
+    lastRelics = rollRelics(2);
+    ui = 'actrelict';
+    render();
+  }
+
+  function chooseNode(i) {
+    if (ui !== 'map') return;
+    const row = R.map[R.row];
+    if (!row || !row[i]) return;
+    const node = row[i];
+    R.row++;
+    if (node.type === 'battle') startBattle('normal');
+    else if (node.type === 'elite') startBattle('elite');
+    else if (node.type === 'rest') { ui = 'rest'; render(); }
+    else if (node.type === 'treasure') { lastRelics = rollRelics(2); ui = 'treasure'; render(); }
+  }
+
+  function rest(kind) {
+    if (kind === 'heal') {
+      R.hp = Math.min(R.maxHp, R.hp + Math.round(R.maxHp * 0.3));
+      sfx.win();
+      afterNode();
+    } else {
+      const pool = R.deck.filter((c) => !c.up);
+      if (!pool.length) { toast('단련할 카드가 없습니다'); return; }
+      const c = pick(pool);
+      c.up = true;
+      toast(CARDS[c.id].name + ' 단련 완료');
+      sfx.win();
+      afterNode();
+    }
+  }
+
+  /* ── 렌더 ───────────────────────────────────────────── */
+  const screen = $('#screen');
+  const meta = $('#meta');
+
+  function render() {
+    if (paused) return;
+    if (!R) { ui = 'title'; renderTitle(); meta.textContent = 'TURN-BASED DECKBUILDER'; return; }
+    meta.textContent = ACTS[R.act].name + ' · HP ' + R.hp + '/' + R.maxHp + ' · ' + R.score + ' pts';
+    if (ui === 'map') renderMap();
+    else if (ui === 'battle') renderBattle();
+    else if (ui === 'reward') renderReward();
+    else if (ui === 'relic') renderRelicChoice();
+    else if (ui === 'treasure') renderTreasure();
+    else if (ui === 'rest') renderRest();
+    else if (ui === 'actclear') renderActClear();
+    else if (ui === 'actrelict') renderActRelic();
+    else if (ui === 'result') renderResult();
+  }
+
+  function renderTitle() {
+    const best = loadBest();
+    const bestTxt = best.score ? 'BEST · ' + best.score.toLocaleString('en-US') + ' pts · 도달 ACT ' + best.act + (best.win ? ' · CLEAR' : '') : '아직 기록이 없습니다';
+    screen.innerHTML =
+      '<div class="center"><div class="titlewrap">' +
+      '<div class="kicker">HAMIN ARCADE · DECKBUILDER</div>' +
+      '<h1><span>VOID ARCHIVE</span><em>공백 기록</em></h1>' +
+      '<p class="tag">삼층의 기록관을 내려가며 카드를 모으고, 적의 의도를 읽고, 한 턴을 설계하라. 공백의 군주가 마지막 문을 지킨다.</p>' +
+      '<div class="titleart"><div class="orb">☾</div><div class="orb">◈</div><div class="orb">†</div><div class="orb">◉</div></div>' +
+      '<button class="startbtn" data-act="start">ENTER ARCHIVE</button>' +
+      '<div class="bestline">' + bestTxt + '</div>' +
+      '<div class="how">' +
+      '<span><b>카드</b> 클릭해 사용 · 에너지 3 안에서 조합</span>' +
+      '<span><b>의도</b> 적 머리 위 아이콘 = 다음 행동</span>' +
+      '<span><b>턴 종료</b> 손패를 버리고 적의 턴으로</span>' +
+      '<span><b>보상</b> 전투 후 카드 1장 · 정예는 유물까지</span>' +
+      '</div>' +
+      '<div class="ver">v1.0 · 카드 22종 · 유물 5종 · 3개 층 · 보스 3종</div>' +
+      '</div></div>';
+  }
+
+  function renderMap() {
+    const act = ACTS[R.act];
+    let html = '<div class="battle" style="max-width:560px">' +
+      '<div class="maphead"><div class="actname">ACT ' + (R.act + 1) + ' · ' + esc(act.name) + '</div>' +
+      '<div class="actsub">' + esc(act.sub) + '</div></div>' +
+      '<div class="route">';
+    const rows = [];
+    for (let r = 0; r < R.map.length; r++) {
+      const st = r < R.row ? 'done' : r === R.row ? 'cur' : '';
+      R.map[r].forEach(function (node, i) {
+        const info = NODE_INFO[node.type];
+        rows.push('<div class="mnode ' + st + '"' + (st === 'cur' ? ' data-act="node" data-i="' + i + '"' : '') + '>' +
+          '<div class="micon">' + info.icon + '</div>' +
+          '<div style="min-width:0"><div class="mname">' + info.name + '</div><div class="mdesc">' + esc(info.desc) + '</div></div>' +
+          '<span class="marrow">' + (st === 'cur' ? '▶' : st === 'done' ? '✓' : '') + '</span></div>');
+      });
+    }
+    const bossCur = R.row >= R.map.length;
+    rows.push('<div class="mnode ' + (bossCur ? 'cur' : '') + '"' + (bossCur ? ' data-act="node" data-i="0"' : '') + '>' +
+      '<div class="micon">👑</div><div style="min-width:0"><div class="mname">보스 · ' + esc(ENEMIES[act.boss].name) + '</div>' +
+      '<div class="mdesc">층의 주인. 쓰러뜨리면 다음 층으로.</div></div>' +
+      '<span class="marrow">' + (bossCur ? '▶' : '') + '</span></div>');
+    html += rows.join('') + '</div>';
+    html += '<div class="piles" style="margin-top:6px"><span>덱 ' + R.deck.length + '장</span><span>' + R.hp + ' / ' + R.maxHp + ' HP</span></div>';
+    html += relicBarHTML();
+    html += '</div>';
+    screen.innerHTML = html;
+  }
+
+  function relicBarHTML() {
+    if (!R.relics.length) return '<div class="relicbar"><span class="rb" style="opacity:.35">·</span></div>';
+    return '<div class="relicbar">' + R.relics.map(function (id) {
+      return '<span class="rb" title="' + esc(RELICS[id].name) + '">' + RELICS[id].icon + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function intentHTML(e) {
+    if (!e.intent) return '';
+    const it = e.intent;
+    if (it.t === 'attack') return '<div class="intent">⚔ ' + intentDamage(e) + (it.hits > 1 ? ' <span style="opacity:.7">×' + it.hits + '</span>' : '') + '</div>';
+    if (it.t === 'block') return '<div class="intent def">🛡 ' + it.block + '</div>';
+    if (it.t === 'buff') return '<div class="intent buf">↑ 힘 +' + it.str + '</div>';
+    if (it.t === 'debuff') return '<div class="intent deb">↓ ' + (it.status === 'weak' ? '약화' : '취약') + ' ' + it.amount + '</div>';
+    if (it.t === 'heal') return '<div class="intent def">✚ ' + it.heal + '</div>';
+    return '';
+  }
+
+  function statusChips(st, reverse) {
+    const out = [];
+    if (st.str) out.push('<span class="chip good">힘 ' + st.str + '</span>');
+    if (st.poison) out.push('<span class="chip bad">부식 ' + st.poison + '</span>');
+    if (st.vuln) out.push('<span class="chip bad">취약 ' + st.vuln + '</span>');
+    if (st.weak) out.push('<span class="chip bad">약화 ' + st.weak + '</span>');
+    if (reverse) out.reverse();
+    return out.join('');
+  }
+
+  function renderBattle() {
+    if (!B) { ui = 'map'; render(); return; }
+    let foes = '';
+    B.enemies.forEach(function (e, i) {
+      const pct = Math.max(0, (e.hp / e.maxHp) * 100);
+      foes += '<div class="foe ' + (i === B.sel ? 'sel' : '') + ' ' + (e.dead ? 'dead' : '') + '" data-act="target" data-i="' + i + '">' +
+        '<div class="art">' + e.art + '</div>' +
+        '<div class="fname">' + esc(e.name) + '</div>' +
+        '<div class="hpline"><i style="width:' + pct.toFixed(1) + '%;background:linear-gradient(90deg,' + e.color + ',#ff9f43)"></i></div>' +
+        '<div class="hptext">' + Math.max(0, e.hp) + ' / ' + e.maxHp + (e.block ? ' · 🛡' + e.block : '') + '</div>' +
+        (e.dead ? '<div class="intent def">소멸</div>' : intentHTML(e)) +
+        '<div class="fstatus">' + statusChips(e.status) + '</div>' +
+        '</div>';
+    });
+
+    let hand = '';
+    B.hand.forEach(function (c, i) {
+      const d = CARDS[c.id];
+      const v = values(c);
+      const dis = d.cost > B.energy;
+      hand += '<button class="card ' + (c.up ? 'up ' : '') + (dis ? 'dis ' : '') + '" style="--cl:' + d.color + '" data-act="card" data-i="' + i + '">' +
+        '<span class="cost" style="' + (d.cost === 0 ? 'background:linear-gradient(150deg,#c9ffe8,#7dffc4)' : '') + '">' + d.cost + '</span>' +
+        '<span class="ctype">' + TYPE_LABEL[d.type] + (c.up ? ' +' : '') + '</span>' +
+        '<span class="cname">' + esc(d.name) + '</span>' +
+        '<span class="cdesc">' + esc(d.desc(v)) + '</span>' +
+        '<span class="cfoot">' + (d.eff.exhaust ? 'EXHAUST' : 'DISCARD') + '</span>' +
+        '</button>';
+    });
+    if (!B.hand.length) hand = '<div class="psub" style="width:100%;padding:22px">손패가 비었습니다 — 턴을 종료하세요.</div>';
+
+    const rp = Math.max(0, (R.hp / R.maxHp) * 100);
+    screen.innerHTML =
+      '<div class="battle">' +
+      '<div class="foes">' + foes + '</div>' +
+      '<div class="batlog">' + esc(B.log) + '</div>' +
+      '<div class="pbar">' +
+      '<div class="pinfo"><div class="pname">김하민 <span class="shield">🛡 ' + B.block + '</span><span style="margin-left:auto;color:#6f6996;font-size:8px">TURN ' + B.turn + '</span></div>' +
+      '<div class="php"><i style="width:' + rp.toFixed(1) + '%"></i></div>' +
+      '<div class="pstat">' + R.hp + ' / ' + R.maxHp + ' HP · <span style="color:#a8f2ff">' + statusChips(B.status) + '</span></div></div>' +
+      '<div class="energy"><b>' + B.energy + '</b><span>ENERGY</span></div>' +
+      '<button class="endbtn" data-act="endturn">턴 종료</button>' +
+      '</div>' +
+      '<div class="piles"><span>드로우 ' + B.draw.length + '</span><span>버림 ' + B.discard.length + '</span><span>소모 ' + B.exhaust.length + '</span></div>' +
+      '<div class="hand">' + hand + '</div>' +
+      '</div>';
+    const handEl = screen.querySelector('.hand');
+    if (handEl && handEl.scrollWidth > handEl.clientWidth) handEl.scrollLeft = 0;
+  }
+
+  function cardHTML(c, act, i, extra) {
+    const d = CARDS[c.id];
+    const v = values(c);
+    return '<button class="card ' + (c.up ? 'up' : '') + '" style="--cl:' + d.color + '" data-act="' + act + '" data-i="' + i + '"' + (extra || '') + '>' +
+      '<span class="cost">' + d.cost + '</span>' +
+      '<span class="ctype">' + TYPE_LABEL[d.type] + (c.up ? ' +' : '') + '</span>' +
+      '<span class="cname">' + esc(d.name) + '</span>' +
+      '<span class="cdesc">' + esc(d.desc(v)) + '</span>' +
+      '<span class="cfoot">' + (c.up ? 'UPGRADED' : 'NEW') + '</span>' +
+      '</button>';
+  }
+
+  function renderReward() {
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">전투 승리</div>' +
+      '<div class="psub">카드 1장을 덱에 추가하거나 건너뛸 수 있다.<br>덱 ' + R.deck.length + '장 · HP ' + R.hp + '/' + R.maxHp + '</div>' +
+      '<div class="rewards">' + lastReward.map(function (c, i) { return cardHTML(c, 'reward', i); }).join('') + '</div>' +
+      '<div class="restopts"><button class="btn ghost" data-act="skip">건너뛰기</button></div>' +
+      relicBarHTML() +
+      '</div>';
+  }
+
+  function renderRelicChoice() {
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">정예 격파</div>' +
+      '<div class="psub">유물 하나를 선택하라.</div>' +
+      '<div class="relics">' + lastRelics.map(function (id, i) {
+        const r = RELICS[id];
+        return '<button class="relicopt" data-act="relic" data-i="' + i + '"><span class="ri">' + r.icon + '</span>' +
+          '<span><span class="rn">' + esc(r.name) + '</span><span class="rd">' + esc(r.desc) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="restopts"><button class="btn ghost" data-act="skiprelic">건너뛰기</button></div></div>';
+  }
+
+  function renderTreasure() {
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">보물 상자</div>' +
+      '<div class="psub">봉인된 유물이 빛난다. 하나를 가져가라.</div>' +
+      '<div class="relics">' + lastRelics.map(function (id, i) {
+        const r = RELICS[id];
+        return '<button class="relicopt" data-act="treasurepick" data-i="' + i + '"><span class="ri">' + r.icon + '</span>' +
+          '<span><span class="rn">' + esc(r.name) + '</span><span class="rd">' + esc(r.desc) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="restopts"><button class="btn ghost" data-act="skiprelic">그냥 지나간다</button></div></div>';
+  }
+
+  function renderRest() {
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">휴식</div>' +
+      '<div class="psub">모닥불 곁에서 숨을 고른다.<br>HP ' + R.hp + ' / ' + R.maxHp + '</div>' +
+      '<div class="restopts">' +
+      '<button class="btn primary" data-act="rest" data-kind="heal">휴식 — 최대 체력의 30% 회복</button>' +
+      '<button class="btn" data-act="rest" data-kind="upgrade">단련 — 무작위 카드 1장 강화</button>' +
+      '</div>' + relicBarHTML() + '</div>';
+  }
+
+  function renderActClear() {
+    const nextActName = R.act + 1 < ACTS.length ? ACTS[R.act + 1].name : '';
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">층 돌파</div>' +
+      '<div class="big win" style="text-align:center;margin-top:14px">ACT ' + (R.act + 1) + ' CLEAR</div>' +
+      '<div class="psub">' + esc(ACTS[R.act].name) + '의 주인이 쓰러졌다.' + (nextActName ? '<br>다음 층 — ' + esc(nextActName) : '') + '</div>' +
+      '<div class="statrows">' +
+      '<div class="statrow"><span>점수</span><b>' + R.score.toLocaleString('en-US') + '</b></div>' +
+      '<div class="statrow"><span>덱</span><b>' + R.deck.length + '장</b></div>' +
+      '<div class="statrow"><span>유물</span><b>' + R.relics.length + '개</b></div>' +
+      '</div>' +
+      '<div class="restopts"><button class="btn primary" data-act="nextact">다음 층으로 — 체력 25% 회복</button></div></div>';
+  }
+
+  function renderActRelic() {
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">ACT ' + (R.act + 1) + ' 시작</div>' +
+      '<div class="psub">다음 층에 들어서며 유물 하나를 챙긴다.</div>' +
+      '<div class="relics">' + lastRelics.map(function (id, i) {
+        const r = RELICS[id];
+        return '<button class="relicopt" data-act="actrelic" data-i="' + i + '"><span class="ri">' + r.icon + '</span>' +
+          '<span><span class="rn">' + esc(r.name) + '</span><span class="rd">' + esc(r.desc) + '</span></span></button>';
+      }).join('') + '</div>' +
+      '<div class="restopts"><button class="btn ghost" data-act="skiprelic">건너뛰기</button></div></div>';
+  }
+
+  function renderResult() {
+    const win = !!R.cleared;
+    const best = loadBest();
+    screen.innerHTML =
+      '<div class="panel"><div class="big ' + (win ? 'win' : 'lose') + '" style="text-align:center">' + (win ? 'ARCHIVE CLEARED' : 'RECORD LOST') + '</div>' +
+      '<div class="psub">' + (win ? '공백의 군주가 무너졌다. 기록관의 문이 열린다.' : 'ACT ' + (R.act + 1) + '에서 기록이 끊겼다.') + '</div>' +
+      '<div class="statrows">' +
+      '<div class="statrow"><span>도달 층</span><b>ACT ' + (R.act + 1) + ' · ' + esc(ACTS[R.act].name) + '</b></div>' +
+      '<div class="statrow"><span>점수</span><b>' + R.score.toLocaleString('en-US') + '</b></div>' +
+      '<div class="statrow"><span>전투</span><b>' + R.battles + '회 · ' + R.kills + ' 처치</b></div>' +
+      '<div class="statrow"><span>덱 / 유물</span><b>' + R.deck.length + '장 / ' + R.relics.length + '개</b></div>' +
+      '<div class="statrow"><span>최고 기록</span><b>' + (best.score || 0).toLocaleString('en-US') + ' pts</b></div>' +
+      '</div>' +
+      '<div class="restopts"><button class="btn primary" data-act="start">다시 도전</button>' +
+      '<button class="btn ghost" data-act="title">타이틀</button></div></div>';
+  }
+
+  function toast(msg) {
+    let el = document.querySelector('.toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { el.classList.remove('show'); }, 1400);
+  }
+
+  /* ── 입력 ───────────────────────────────────────────── */
+  screen.addEventListener('click', function (ev) {
+    const el = ev.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.getAttribute('data-act');
+    const i = parseInt(el.getAttribute('data-i') || '0', 10);
+    sfx.resume();
+    if (act === 'start') { startRun(); return; }
+    if (act === 'card') { playCard(i); return; }
+    if (act === 'endturn') { endTurn(); return; }
+    if (act === 'target') {
+      if (B && B.enemies[i] && !B.enemies[i].dead) { B.sel = i; sfx.click(); render(); }
+      return;
+    }
+    if (act === 'node') { chooseNode(i); return; }
+    if (act === 'reward') { addCard(lastReward[i]); return; }
+    if (act === 'skip') { advanceAfterBattle(); return; }
+    if (act === 'relic') { takeRelic(lastRelics[i]); return; }
+    if (act === 'treasurepick') { takeRelic(lastRelics[i]); return; }
+    if (act === 'actrelic') { takeRelic(lastRelics[i]); return; }
+    if (act === 'skiprelic') {
+      if (ui === 'actrelict') { ui = 'map'; B = null; render(); } else afterNode();
+      return;
+    }
+    if (act === 'rest') { rest(el.getAttribute('data-kind')); return; }
+    if (act === 'nextact') { nextAct(); return; }
+    if (act === 'title') { R = null; B = null; ui = 'title'; render(); return; }
+  });
+
+  /* ── 상단 메뉴 ─────────────────────────────────────── */
+  const menu = $('#menu');
+  function hideMenu() { paused = false; menu.classList.add('hidden'); }
+  function showMenu() {
+    if (ui === 'title') return;
+    paused = true;
+    menu.classList.remove('hidden');
+    renderMetaOnly();
+  }
+  function renderMetaOnly() {
+    if (R) meta.textContent = ACTS[R.act].name + ' · HP ' + R.hp + '/' + R.maxHp + ' · 일시정지';
+  }
+  $('#menuBtn').addEventListener('click', function () { paused ? hideMenu() : showMenu(); });
+  menu.addEventListener('click', function (ev) {
+    const t = ev.target.closest('[data-menu]');
+    if (!t) return;
+    const act = t.getAttribute('data-menu');
+    if (act === 'resume') { hideMenu(); render(); }
+    else if (act === 'title') { hideMenu(); R = null; B = null; ui = 'title'; render(); }
+  });
+
+  /* ── 렌더 시작 ─────────────────────────────────────── */
+  R = null;
+  renderTitle();
+  meta.textContent = 'TURN-BASED DECKBUILDER';
+
+  /* ── dev hooks ──────────────────────────────────────── */
+  window.__dp = {
+    start: function () { startRun(); return window.__dp.state(); },
+    state: function () {
+      return {
+        ui: ui, act: R ? R.act + 1 : 0, row: R ? R.row : 0, hp: R ? R.hp : 0, maxHp: R ? R.maxHp : 0,
+        deck: R ? R.deck.length : 0, relics: R ? R.relics.slice() : [], score: R ? R.score : 0,
+        hand: B ? B.hand.map(function (c) { return CARDS[c.id].name + (c.up ? '+' : ''); }) : [],
+        energy: B ? B.energy : 0, block: B ? B.block : 0, turn: B ? B.turn : 0,
+        enemies: B ? B.enemies.map(function (e) { return { name: e.name, hp: e.hp, max: e.maxHp, block: e.block, intent: e.intent, dead: e.dead }; }) : []
+      };
+    },
+    play: function (i) { playCard(i); return window.__dp.state(); },
+    endTurn: function () { endTurn(); return window.__dp.state(); },
+    choose: function (i) { chooseNode(i); return window.__dp.state(); },
+    reward: function (i) { addCard(lastReward[i]); return window.__dp.state(); },
+    skipReward: function () { advanceAfterBattle(); return window.__dp.state(); },
+    relic: function (i) { takeRelic(lastRelics[i]); return window.__dp.state(); },
+    skipRelic: function () { afterNode(); return window.__dp.state(); },
+    rest: function (k) { rest(k); return window.__dp.state(); },
+    nextAct: function () { nextAct(); return window.__dp.state(); },
+    win: function () {
+      if (!B) return window.__dp.state();
+      B.enemies.forEach(function (e) { e.hp = 0; e.dead = true; });
+      winBattle();
+      return window.__dp.state();
+    },
+    winImmediate: function () {
+      if (!B) return window.__dp.state();
+      B.enemies.forEach(function (e) { e.hp = 0; e.dead = true; });
+      checkWin();
+      return window.__dp.state();
+    },
+    setEnergy: function (n) { if (B) { B.energy = n; render(); } return window.__dp.state(); },
+    hp: function (n) { if (R) { R.hp = n; render(); } return window.__dp.state(); },
+    debug: function () { return { deck: R.deck.map(function (c) { return c.id + (c.up ? '+' : ''); }), relics: R.relics.slice() }; },
+    god: function (on) { if (B) B.god = !!on; if (on && R) R.hp = R.maxHp; return window.__dp.state(); },
+    finishTurnNow: function () {
+      if (!B) return window.__dp.state();
+      B.enemies.forEach(function (e) { if (!e.dead) e.intent = { t: 'block', block: 0 }; });
+      endTurn();
+      return window.__dp.state();
+    },
+    log: function () { return B ? B.log : ''; },
+    act: function () { return ACTS.map(function (a) { return a.name; }); }
+  };
+})();
+
+</script>
+</body>
+</html>
