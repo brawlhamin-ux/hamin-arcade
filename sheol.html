@@ -807,7 +807,7 @@ html, body {
 const CONFIG = {
   MAP_W: 46,
   MAP_H: 32,
-  MAX_FLOOR: 6,
+  MAX_FLOOR: 8,
   FOV_BASE: 8,
   PLAYER_NAME: '월광',
 };
@@ -819,6 +819,8 @@ const FLOORS = [
   { name: 'B4F · 폐기 구역', sub: '폐기된 것들이 출구를 찾아 헤맨다', tint: '#4e8a94' },
   { name: 'B5F · 다아트 심부', sub: '세피라의 심장이 뛰는 소리', tint: '#7a5aa8' },
   { name: 'B6F · 관측팀 중심', sub: '쉐올 — 환상, 범접할 수 없는 무언가', tint: '#d8d4e0', boss: 'embrace' },
+  { name: 'B7F · 봉인 성가대', sub: '울리지 않는 성가가 벽을 타고 흐른다', tint: '#5a7fb0', boss: 'choir_prime' },
+  { name: 'B8F · 심연의 심장', sub: '여기서 기록은 끝나고, 너는 다시 시작된다', tint: '#b0343c', boss: 'moon_shadow' },
 ];
 
 /* ---------- 스킬 ---------- */
@@ -850,6 +852,9 @@ const ITEMS = {
   ward: { name: '결계 부적', icon: '⌘', desc: '3턴간 받는 피해 45% 감소', price: 34, use: 'ward' },
   rewinder: { name: '되감기 회중시계', icon: '⏱', desc: '생명력 45% 회복, 상태이상 정화', price: 62, use: 'rewinder' },
   sp_ampoule: { name: '이성 앰풀', icon: '✧', desc: '이성 4 회복', price: 30, use: 'sp' },
+  abyss_draught: { name: '심연의 영약', icon: '🜁', desc: '생명력 80% 회복, 화상 정화', price: 74, use: 'heal80' },
+  smoke_veil: { name: '연막 부적', icon: '⌇', desc: '4턴간 적이 너를 보지 못한다', price: 44, use: 'veil' },
+  quake_core: { name: '진동 핵', icon: '◍', desc: '보이는 모든 적에게 12 피해', price: 58, use: 'quake' },
 };
 
 /* ---------- 유물 (3지선다 카드) ---------- */
@@ -879,6 +884,12 @@ const RELICS = [
   { id: 'ash_gap', name: '【잿빛 틈새】', grade: '특수', desc: '공격할 때마다 고정 피해 3 추가', tags: ['flat_dmg'] },
   { id: 'abyss_gaze', name: '【심연의 직시】', grade: '특수', desc: '치명타 피해 +60%', mods: { critDmg: 0.6 } },
   { id: 'obsidian_shard', name: '흑요석 파편', grade: '일반', desc: '방어력 +1, 이성 최대치 +2', mods: { def: 1, maxSp: 2 } },
+  /* ── v2.0 신규 유물 ── */
+  { id: 'deep_lantern', name: '심층의 등불', grade: '정예', desc: '시야 +1, 받는 피해 10% 감소', mods: { fov: 1, dmgReduce: 0.1 } },
+  { id: 'seal_key', name: '봉인 열쇠', grade: '일반', desc: '계단을 내려갈 때마다 생명력 8% 회복, 이성 +1', tags: ['stairs_heal'] },
+  { id: 'moon_tear', name: '달의 눈물', grade: '특수', desc: '최대 생명력 +18, 이성 최대치 +1', mods: { maxHp: 18, maxSp: 1 } },
+  { id: 'executioner', name: '처형인의 낙인', grade: '정예', desc: '생명력 30% 이하 적에게 주는 피해 +50%', tags: ['execute'] },
+  { id: 'chrono_gear', name: '시간의 톱니', grade: '정예', desc: '모든 스킬 쿨다운 -1, 이성 최대치 +1', mods: { cdr: 1, maxSp: 1 } },
 ];
 
 /* ---------- 적 ---------- */
@@ -951,6 +962,43 @@ const ENEMIES = {
     ai: 'boss_embrace', r: 0.85, color: '#8e8794', boss: true, quote: '“이제는 영원히, 너를 놓지 않을 테니.”',
     tip: 'ALEPH. 두 부위를 먼저 끊어내야 살이 드러난다.',
   },
+
+  /* ── v2.0 심층( B7F~B8F ) 신규 개체 ── */
+  psalm: {
+    name: '성가의 파편', code: 'O-21-77', hp: 46, atk: 9, def: 1, exp: 22, gold: [8, 13],
+    ai: 'sniper', r: 0.38, color: '#9fb6e0', quote: '“아—아—아—”',
+    tip: 'WAW. 성가의 한 소절이 홀로 떨어져 나와 조준한다.',
+  },
+  weeper: {
+    name: '흐느끼는 자', code: 'O-22-01', hp: 64, atk: 11, def: 1, exp: 26, gold: [9, 15],
+    ai: 'melee', r: 0.44, color: '#8a93b8', quote: '“왜 아무도 듣지 않았을까.”',
+    tip: 'WAW. 울면서도 손은 쉬지 않는다.',
+  },
+  moon_echo: {
+    name: '달의 메아리', code: 'O-23-08', hp: 58, atk: 12, def: 1, exp: 24, gold: [9, 14],
+    ai: 'charger', r: 0.4, color: '#cfd6f0', quote: '“월광— 월광—”',
+    tip: 'WAW. 너의 이름을 따라 돌진한다. 붉어진 칸에서 벗어나라.',
+  },
+  gatekeeper: {
+    name: '성가대의 문지기', code: 'O-24-13', hp: 110, atk: 14, def: 3, exp: 45, gold: [16, 24],
+    ai: 'tank', r: 0.5, color: '#7f8fb0', elite: true, quote: '“이 문은 아무도 지나지 못한다.”',
+    tip: 'ALEPH. 성가를 끊으려면 문지기를 먼저 넘어야 한다.',
+  },
+  deep_maw: {
+    name: '심연의 아가리', code: 'O-25-00', hp: 140, atk: 16, def: 2, exp: 55, gold: [20, 30],
+    ai: 'bomber', r: 0.5, color: '#5b3f66', elite: true, quote: '“…….”',
+    tip: 'ALEPH. 말없이 다가와 삼킨다. 터지기 전에 베어라.',
+  },
+  choir_prime: {
+    name: '비통의 합창 · 원형', code: 'O-21-Ω', hp: 420, atk: 15, def: 4, exp: 220, gold: [90, 130],
+    ai: 'boss_choir', r: 0.9, color: '#9fb6e0', boss: true, quote: '“모두 함께 불러다오.”',
+    tip: 'ALEPH. 성가가 커질수록 바닥이 좁아진다. 박자를 끊어라.',
+  },
+  moon_shadow: {
+    name: '그림자 월광', code: 'O-02-03-Ω', hp: 520, atk: 17, def: 5, exp: 260, gold: [120, 180],
+    ai: 'boss_shadow', r: 0.95, color: '#d8d4e0', boss: true, quote: '“네가 남긴 기록은 내가 이어받는다.”',
+    tip: 'ALEPH. 너의 검을 그대로 흉내낸다. 같은 수를 두 번 쓰지 마라.',
+  },
 };
 
 /* 층별 출현 풀 */
@@ -961,10 +1009,12 @@ const SPAWN_POOL = [
   [['exit', 3], ['camera', 3], ['mirror', 3], ['advent', 2], ['bird', 2]],
   [['mirror', 3], ['advent', 2], ['bird', 3], ['believer', 2], ['formless', 1]],
   [['believer', 3], ['bird', 3], ['advent', 2], ['formless', 2]],
+  [['psalm', 3], ['weeper', 3], ['moon_echo', 2], ['gatekeeper', 1], ['deep_maw', 1]],
+  [['weeper', 3], ['psalm', 3], ['moon_echo', 3], ['gatekeeper', 2], ['deep_maw', 2]],
 ];
 
 /* ---------- 바닥에 떨어진 것들 ---------- */
-const PICKUP_ITEMS = ['red_tonic', 'bomb', 'ward', 'silver_tonic', 'sp_ampoule'];
+const PICKUP_ITEMS = ['red_tonic', 'bomb', 'ward', 'silver_tonic', 'sp_ampoule', 'smoke_veil', 'abyss_draught'];
 
 /* ---------- 상점 ---------- */
 const SHOP_STOCK = [
@@ -984,7 +1034,7 @@ const TEXT = {
   subtitle: '심연 기록',
   intro: [
     '관측팀의 기록이 끊겼다.',
-    'B1F부터 B6F까지, 봉인이 하나씩 풀리고 있다.',
+    'B1F부터 B8F까지, 봉인이 하나씩 풀리고 있다.',
     '너는 마지막 남은 5등급 에이스 — 월광.',
     '기록을 남겨라. 살아서, 혹은 기록으로.',
   ],
@@ -1590,6 +1640,32 @@ const Render = (() => {
       }
       ctx.restore();
     }
+    for (const s of G.objects.shrines || []) {
+      if (!G.visible[s.y * G.map.w + s.x]) continue;
+      const x = px(s.x) + ts / 2, y = py(s.y) + ts / 2;
+      ctx.save();
+      ctx.fillStyle = s.used ? '#2a2833' : '#3d3a52';
+      ctx.beginPath();
+      ctx.moveTo(x, y - ts * 0.34);
+      ctx.lineTo(x + ts * 0.22, y + ts * 0.28);
+      ctx.lineTo(x - ts * 0.22, y + ts * 0.28);
+      ctx.closePath();
+      ctx.fill();
+      if (!s.used) {
+        const f = 0.6 + Math.sin(t / 210 + s.x) * 0.4;
+        ctx.strokeStyle = `rgba(190,205,255,${0.45 + f * 0.45})`;
+        ctx.shadowColor = '#bcd6ff'; ctx.shadowBlur = 12;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y - ts * 0.02, ts * 0.16 + f * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(230,238,255,${0.5 + f * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(x, y - ts * 0.02, ts * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     for (const tr of G.objects.traps) {
       const vis = G.visible[tr.y * G.map.w + tr.x];
       if (!vis || (!tr.revealed && !tr.armed)) continue;
@@ -1971,6 +2047,108 @@ const Render = (() => {
       ctx.fillStyle = '#ff3b56';
       ctx.beginPath(); ctx.arc(-s * 0.02, -s * 0.22, s * 0.025, 0, Math.PI * 2);
       ctx.arc(s * 0.1, -s * 0.22, s * 0.025, 0, Math.PI * 2); ctx.fill();
+    } else if (k === 'psalm') {
+      const f = 0.5 + Math.sin(t / 200 + e.x) * 0.5;
+      ctx.strokeStyle = `rgba(159,182,224,${0.5 + f * 0.4})`;
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, s * (0.12 + i * 0.09), -0.6 + i * 0.5, 0.6 + i * 0.5);
+        ctx.stroke();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.09, 0, Math.PI * 2); ctx.fill();
+    } else if (k === 'weeper') {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.3);
+      ctx.quadraticCurveTo(s * 0.3, s * 0.06, s * 0.14, s * 0.32);
+      ctx.quadraticCurveTo(0, s * 0.18, -s * 0.14, s * 0.32);
+      ctx.quadraticCurveTo(-s * 0.3, s * 0.06, 0, -s * 0.3);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(190,210,255,0.85)';
+      ctx.beginPath();
+      ctx.arc(-s * 0.06, -s * 0.06, s * 0.022, 0, Math.PI * 2);
+      ctx.arc(s * 0.06, -s * 0.06, s * 0.022, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190,210,255,0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-s * 0.06, -s * 0.02); ctx.lineTo(-s * 0.08, s * 0.12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s * 0.06, -s * 0.02); ctx.lineTo(s * 0.08, s * 0.12); ctx.stroke();
+    } else if (k === 'moon_echo') {
+      const f = 0.6 + Math.sin(t / 160 + e.x) * 0.4;
+      ctx.strokeStyle = `rgba(207,214,240,${0.55 * f + 0.2})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(207,214,240,0.28)';
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8eaf8';
+      ctx.beginPath(); ctx.arc(-s * 0.05, -s * 0.04, s * 0.025, 0, Math.PI * 2);
+      ctx.arc(s * 0.05, -s * 0.04, s * 0.025, 0, Math.PI * 2); ctx.fill();
+      if (e.chargeWind > 0) {
+        ctx.strokeStyle = 'rgba(255,90,110,0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.4, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (k === 'gatekeeper') {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.36);
+      ctx.lineTo(s * 0.3, -s * 0.1);
+      ctx.lineTo(s * 0.24, s * 0.32);
+      ctx.lineTo(-s * 0.24, s * 0.32);
+      ctx.lineTo(-s * 0.3, -s * 0.1);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,205,235,0.7)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-s * 0.16, -s * 0.02); ctx.lineTo(s * 0.16, -s * 0.02); ctx.stroke();
+      ctx.fillStyle = '#e8eefc';
+      ctx.beginPath(); ctx.arc(0, -s * 0.1, s * 0.05, 0, Math.PI * 2); ctx.fill();
+    } else if (k === 'deep_maw') {
+      const f = 0.5 + Math.sin(t / 130 + e.x) * 0.5;
+      ctx.fillStyle = '#2a1c33';
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.3, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(170,120,210,${0.4 + f * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.3, s * 0.24, t / 700, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,150,190,${0.4 + f * 0.5})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 0.1, s * 0.04 + f * 2, 0, 0, Math.PI * 2); ctx.fill();
+      if (e.armed) {
+        ctx.strokeStyle = `rgba(255,120,60,${0.5 + f * 0.5})`;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.38 + f * 3, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (k === 'choir_prime') {
+      const f = 0.5 + Math.sin(t / 240) * 0.3;
+      ctx.strokeStyle = `rgba(159,182,224,${0.45 + f * 0.4})`;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, s * (0.18 + i * 0.1), t / 900 + i, t / 900 + i + 1.4);
+        ctx.stroke();
+      }
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#101422';
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(200,220,255,${0.6 + f * 0.4})`;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.05, 0, Math.PI * 2); ctx.fill();
+    } else if (k === 'moon_shadow') {
+      const f = 0.55 + Math.sin(t / 200) * 0.25;
+      ctx.fillStyle = 'rgba(20,18,28,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.4);
+      ctx.lineTo(s * 0.3, s * 0.1);
+      ctx.lineTo(0, s * 0.04);
+      ctx.lineTo(-s * 0.3, s * 0.1);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(216,212,224,${0.4 + f * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ff3b56';
+      ctx.beginPath(); ctx.arc(0, -s * 0.04, s * 0.035, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(216,212,224,0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.46, -0.5, 0.5); ctx.stroke();
     } else if (k === 'veteran_boss') {
       ctx.fillStyle = col;
       roundRect(-s * 0.3, -s * 0.24, s * 0.6, s * 0.56, 6); ctx.fill();
@@ -2416,7 +2594,7 @@ const UI = (() => {
 
   function bindControls() {
     els.overlayCard.addEventListener('click', (ev) => {
-      const el = ev.target.closest('[data-action],[data-choice],[data-buy],[data-altar]');
+      const el = ev.target.closest('[data-action],[data-choice],[data-buy],[data-altar],[data-enc]');
       if (!el) return;
       if (el.dataset.action) {
         const a = el.dataset.action;
@@ -2432,6 +2610,8 @@ const UI = (() => {
         h.buy(parseInt(el.dataset.buy, 10));
       } else if (el.dataset.altar !== undefined && h.altar) {
         h.altar(parseInt(el.dataset.altar, 10));
+      } else if (el.dataset.enc !== undefined && h.encounter) {
+        h.encounter(parseInt(el.dataset.enc, 10));
       }
     });
 
@@ -2479,7 +2659,7 @@ const UI = (() => {
         <div class="title-sub">심연 기록</div>
         <p class="title-desc">
           관측팀의 기록이 끊겼다.<br>
-          B1F부터 B6F까지, 봉인이 하나씩 풀리고 있다.<br>
+          B1F부터 B8F까지, 봉인이 하나씩 풀리고 있다.<br>
           마지막 남은 5등급 에이스 — <b>월광</b>.
         </p>
         <button class="btn primary big" data-action="start">던전 입장</button>
@@ -2576,6 +2756,23 @@ const UI = (() => {
     `, { cls: 'altar-shell', closable: true });
   }
 
+  /* ---------- 기록 조각 (신규 인카운터) ---------- */
+  function showEncounter(title, sub, opts, G) {
+    const rows = opts.map((label, i) => `
+      <button class="altar-row" data-enc="${i}">
+        <span class="altar-icon">${i === opts.length - 1 ? '·' : '✧'}</span>
+        <span><b>${i === opts.length - 1 ? '떠난다' : '선택 ' + (i + 1)}</b><i>${label}</i></span>
+      </button>`).join('');
+    open(`
+      <div class="modal-head">
+        <span class="kicker">관측 기록 · 조각</span>
+        <h2>${title}</h2>
+        <p class="sub">${sub} — HP ${G.player.hp}/${G.player.maxHp} · ${G.player.gold} ◆</p>
+      </div>
+      <div class="altar-list">${rows}</div>
+    `, { cls: 'altar-shell', closable: true });
+  }
+
   /* ---------- 사망 / 승리 ---------- */
   function summaryRows(s) {
     return `<div class="summary-grid">
@@ -2611,7 +2808,7 @@ const UI = (() => {
       <div class="end-screen victory">
         <span class="kicker">RECORD COMPLETE</span>
         <h2>쉐올의 기록이 닫혔다</h2>
-        <p class="sub">B6F · 관측팀 중심 — 흑백의 포옹이 풀려났다.</p>
+        <p class="sub">B8F · 심연의 심장 — 그림자 월광이 쓰러졌다.</p>
         ${summaryRows(s)}
         <div class="build"><span class="build-label">최종 빌드</span><div class="chips">${relics || '<span class="chip dim">없음</span>'}</div></div>
         <button class="btn primary big" data-action="restart">다시 도전</button>
@@ -2655,7 +2852,7 @@ const UI = (() => {
 
   return {
     init, updateHUD, log, clearLog,
-    showTitle, showRelicChoice, showShop, showAltar, showDeath, showVictory, showHelp,
+    showTitle, showRelicChoice, showShop, showAltar, showEncounter, showDeath, showVictory, showHelp,
     showFloorToast,
     close, isOpen, isClosable,
   };
@@ -2770,7 +2967,7 @@ const Game = (() => {
     G.explored = new Uint8Array(d.w * d.h);
     G.enemies = []; G.projectiles = []; G.telegraphs = [];
     G.particles = []; G.floats = []; G.rings = []; G.slashes = [];
-    G.objects = { gold: [], items: [], chests: [], altars: [], shops: [], traps: [] };
+    G.objects = { gold: [], items: [], chests: [], altars: [], shops: [], traps: [], shrines: [] };
     G.lamps = [];
     G.path = [];
     G.shopOpen = null;
@@ -2793,7 +2990,8 @@ const Game = (() => {
       o.chests.some((c) => c.x === x && c.y === y) ||
       o.altars.some((a) => a.x === x && a.y === y) ||
       o.shops.some((s) => s.x === x && s.y === y) ||
-      o.traps.some((t) => t.x === x && t.y === y);
+      o.traps.some((t) => t.x === x && t.y === y) ||
+      o.shrines.some((s) => s.x === x && s.y === y);
   }
 
   function freeTileIn(room, rng, minDist) {
@@ -2843,6 +3041,18 @@ const Game = (() => {
         spawnEnemy('embrace', bx, by);
         spawnEnemy('heart_core', clamp(bx - 2, 1, d.w - 2), by);
         spawnEnemy('claw_core', clamp(bx + 2, 1, d.w - 2), by);
+      } else if (FLOORS[floor - 1].boss === 'choir_prime') {
+        spawnEnemy('choir_prime', bx, by);
+        for (let i = 0; i < 3; i++) {
+          const t = freeTileIn(br, rng, 2);
+          if (t) spawnEnemy('psalm', t.x, t.y);
+        }
+      } else if (FLOORS[floor - 1].boss === 'moon_shadow') {
+        spawnEnemy('moon_shadow', bx, by);
+        for (let i = 0; i < 2; i++) {
+          const t = freeTileIn(br, rng, 2);
+          if (t) spawnEnemy('moon_echo', t.x, t.y);
+        }
       }
       G.bossAlive = true;
     }
@@ -2886,6 +3096,21 @@ const Game = (() => {
       const room = rooms[irnd(1, rooms.length - 1)];
       const t = freeTileIn(room, rng, 5);
       if (t) G.objects.altars.push({ x: t.x, y: t.y, used: false });
+    }
+
+    // 기록 조각(신규 인카운터) — 2층부터 매 층 1~2개 보장
+    if (floor >= 2) {
+      const shrineCount = rng() < 0.55 ? 2 : 1;
+      for (let k = 0; k < shrineCount; k++) {
+        for (let tries = 0; tries < 14; tries++) {
+          const room = rooms[irnd(1, rooms.length - 1)];
+          const t = freeTileIn(room, rng, 4);
+          if (t) {
+            G.objects.shrines.push({ x: t.x, y: t.y, used: false, kind: pick(rng, ['mirror', 'offering', 'whisper']) });
+            break;
+          }
+        }
+      }
     }
 
     // 상자
@@ -2987,6 +3212,7 @@ const Game = (() => {
     if (e.type === 'embrace' && G.enemies.some((c) => c.core && c.hp > 0)) base *= 0.25;
     let dmg = Math.max(1, Math.round(base));
     if (hasTag('flat_dmg')) dmg += 3;
+    if (hasTag('execute') && e.hp <= e.maxHp * 0.3) dmg = Math.round(dmg * 1.5);
     return { dmg, crit };
   }
 
@@ -3241,6 +3467,15 @@ const Game = (() => {
       UI.showAltar();
       return true;
     }
+    // 기록 조각(신규 인카운터)
+    const shrine = G.objects.shrines.find((s) => s.x === x && s.y === y && !s.used);
+    if (shrine) {
+      G.shrineOpen = shrine;
+      G.phase = 'modal';
+      const enc = ENCOUNTERS[shrine.kind] || ENCOUNTERS.mirror;
+      UI.showEncounter(enc.title, enc.sub, enc.opts, G);
+      return true;
+    }
     // 상점
     const shop = G.objects.shops.find((s) => s.x === x && s.y === y);
     if (shop) {
@@ -3269,6 +3504,10 @@ const Game = (() => {
     }
     Sfx.stairs();
     const p = G.player;
+    if (hasTag('stairs_heal')) {
+      heal(Math.round(p.maxHp * 0.08));
+      p.sp = Math.min(p.maxSp, p.sp + 1);
+    }
     buildFloor(G.floor + 1);
     heal(Math.round(p.maxHp * 0.12));
     p.sp = Math.min(p.maxSp, p.sp + 2);
@@ -3356,6 +3595,25 @@ const Game = (() => {
       case 'rewinder':
         heal(p.maxHp * 0.45); p.status.burn = 0; p.status.ward = Math.max(p.status.ward, 2);
         Sfx.heal(); log('시간이 잠깐 되감겼다.', 'good'); break;
+      case 'heal80':
+        heal(p.maxHp * 0.8); p.status.burn = 0;
+        Sfx.heal(); log('심연의 영약 — 생명력이 크게 회복된다.', 'good'); break;
+      case 'veil':
+        p.status.stealth = Math.max(p.status.stealth, 4);
+        Sfx.pickup(); log('연막이 피어올랐다 — 4턴간 모습을 감춘다.', 'good'); break;
+      case 'quake': {
+        const vis = G.enemies.filter((e) => e.hp > 0 && visibleAt(e.x, e.y));
+        if (!vis.length) { log('진동을 전할 대상이 없다.', 'bad'); used = false; }
+        else {
+          for (const e of vis) damageEnemy(e, 12, { silent: true });
+          burst(p.x, p.y, '#c9a6ff', 26, 1.8);
+          ring(p.x, p.y, 'rgba(180,140,255,ALPHA)', 2.4);
+          G.shake = 14;
+          Sfx.explode();
+          log(`진동 핵 — ${vis.length}개체가 흔들렸다.`, 'good');
+        }
+        break;
+      }
       default: break;
     }
     if (!used) return;
@@ -3768,6 +4026,14 @@ const Game = (() => {
         bossEmbraceAct(e);
         break;
 
+      case 'boss_choir':
+        bossChoirAct(e);
+        break;
+
+      case 'boss_shadow':
+        bossShadowAct(e);
+        break;
+
       default:
         stepToward(e);
     }
@@ -3866,15 +4132,101 @@ const Game = (() => {
     if (coresAlive === 0 && e.t % 3 === 1) stepToward(e);
   }
 
+  /* ---------------- 보스 AI (v2.0 심층) ---------------- */
+  function bossChoirAct(e) {
+    const p = G.player;
+    const d = distToPlayer(e);
+    const phase2 = e.hp < e.maxHp * 0.5;
+    if (d <= 1) enemyAttack(e, 1.1);
+    if (e.t % 3 === 0) {
+      // 성가 파동 — 사방으로 탄막
+      const n = phase2 ? 10 : 6;
+      const base = Math.atan2(p.y - e.y, p.x - e.x);
+      for (let i = 0; i < n; i++) {
+        const a = base + (i / n) * Math.PI * 2 + e.t * 0.12;
+        G.projectiles.push({
+          x: e.x, y: e.y, dx: Math.cos(a), dy: Math.sin(a),
+          speed: 2, dmg: Math.round(e.atk * 0.55), color: '#9fb6e0', owner: e, life: 0,
+        });
+      }
+      log('비통의 합창 — 성가가 파동이 되어 퍼진다.', 'boss');
+      Sfx.shoot();
+    }
+    if (e.t % 4 === 0) {
+      // 합창 구역 예고
+      const tiles = [];
+      for (let yy = e.y - 2; yy <= e.y + 2; yy++)
+        for (let xx = e.x - 2; xx <= e.x + 2; xx++)
+          if (Math.hypot(xx - e.x, yy - e.y) <= 2.5) tiles.push({ x: xx, y: yy });
+      addTelegraph(tiles, { turns: 2, dmg: Math.round(e.atk * 0.8), kind: 'white', owner: e, label: '합창' });
+      Sfx.bossRoar();
+    }
+    if (e.t % 5 === 0 && G.enemies.filter((x) => x.hp > 0).length < 18) {
+      let n = 0;
+      for (let i = 0; i < 12 && n < 2; i++) {
+        const nx = e.x + irnd(-2, 2), ny = e.y + irnd(-2, 2);
+        if (canStep(e, nx, ny) && !enemyAt(nx, ny)) { spawnEnemy('psalm', nx, ny); n++; }
+      }
+      if (n) log('성가가 갈라져 나온다 — 파편이 합류한다.', 'boss');
+    }
+    if (d > 2) stepToward(e);
+  }
+
+  function bossShadowAct(e) {
+    const p = G.player;
+    const d = distToPlayer(e);
+    const phase2 = e.hp < e.maxHp * 0.5;
+    if (d <= 1) enemyAttack(e, 1.3);
+    // 너의 검을 흉내낸다 — 플레이어 방향으로 참격 예고
+    if (e.t % 3 === 1) {
+      const dir = { x: Math.sign(p.x - e.x) || 1, y: Math.sign(p.y - e.y) || 0 };
+      const tiles = [];
+      for (let i = 0; i <= 3; i++) tiles.push({ x: e.x + dir.x * (i + 1), y: e.y + dir.y * (i + 1) });
+      addTelegraph(tiles, { turns: 1, dmg: Math.round(e.atk * 1.1), kind: 'red', owner: e, label: '그림자 참격' });
+      log('그림자 월광 — 너의 검을 그대로 흉내낸다.', 'boss');
+      Sfx.alarm();
+    }
+    if (e.t % 4 === 0) {
+      // 순간이동 후 포위
+      const spots = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const nx = p.x + Math.round(Math.cos(a) * 2), ny = p.y + Math.round(Math.sin(a) * 2);
+        if (isWalkable(G.map, nx, ny) && !enemyAt(nx, ny)) spots.push({ x: nx, y: ny });
+      }
+      if (spots.length) {
+        burst(e.x, e.y, '#d8d4e0', 14, 1.4);
+        const s = spots[Math.floor(Math.random() * spots.length)];
+        e.x = s.x; e.y = s.y;
+        burst(e.x, e.y, '#d8d4e0', 14, 1.4);
+        Sfx.dash();
+      }
+      const base = Math.atan2(p.y - e.y, p.x - e.x);
+      const n = phase2 ? 8 : 5;
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * 0.24;
+        G.projectiles.push({
+          x: e.x, y: e.y, dx: Math.cos(a), dy: Math.sin(a),
+          speed: 2, dmg: Math.round(e.atk * 0.5), color: '#e9e4f4', owner: e, life: 0,
+        });
+      }
+    }
+    if (e.t % 6 === 0) heal(Math.round(e.maxHp * 0.02));
+    if (d > 2 && e.t % 2 === 0) stepToward(e);
+  }
+
   /* ---------------- 보스 격파 / 결과 ---------------- */
   function onBossKilled(e) {
     G.bossAlive = false;
     G.shake = 18;
     Sfx.explode();
     log(`${e.name} — 제압 완료.`, 'boss');
-    if (e.type === 'embrace') {
+    if (e.type === 'moon_shadow') {
       victory();
       return;
+    }
+    if (e.type === 'embrace') {
+      log('B6F의 봉인이 풀렸다. 아래에서 성가가 들려온다.', 'record');
     }
     // 보상
     const gold = irnd(35, 55);
@@ -3920,7 +4272,7 @@ const Game = (() => {
     G.shake = 12;
     Sfx.levelup();
     burst(G.player.x, G.player.y, '#f2eee6', 40, 2);
-    log('B6F · 관측팀 중심 — 기록이 완결되었다.', 'record');
+    log('B8F · 심연의 심장 — 기록이 완결되었다.', 'record');
   }
 
   /* ---------------- 유물 선택 ---------------- */
@@ -4037,6 +4389,77 @@ const Game = (() => {
     }
     altar.used = true;
     G.altarOpen = null;
+    G.phase = 'playing';
+    UI.close();
+    UI.updateHUD(G);
+  }
+
+  /* ---------------- 기록 조각 (신규 인카운터) ---------------- */
+  const ENCOUNTERS = {
+    mirror: {
+      title: '깨진 거울', sub: '거울 속의 네가 먼저 움직였다.',
+      opts: ['거울을 깬다 — 생명력 15% 소모, 유물 1개', '들여다본다 — 최대 생명력 +10', '떠난다']
+    },
+    offering: {
+      title: '봉헌대', sub: '낡은 대 위에 무언가를 올려두면 기록이 갱신된다.',
+      opts: ['골드 40을 바친다 — 유물 1개', '피 15%를 바친다 — 이성 최대치 +2', '떠난다']
+    },
+    whisper: {
+      title: '속삭임', sub: '벽 안쪽에서 누군가 네 이름을 천천히 부른다.',
+      opts: ['귀를 기울인다 — 이성 +2, 생명력 8% 소모', '귀를 막고 지나간다 — 골드 25', '떠난다']
+    }
+  };
+
+  function encounterChoice(index) {
+    const sh = G.shrineOpen;
+    if (!sh) return;
+    const p = G.player;
+    const deny = function (msg) { log(msg, 'bad'); Sfx.deny(); };
+    if (index === 2) {
+      sh.used = true;
+      G.shrineOpen = null;
+      G.phase = 'playing';
+      UI.close();
+      return;
+    }
+    if (sh.kind === 'mirror') {
+      if (index === 0) {
+        const cost = Math.round(p.maxHp * 0.15);
+        if (p.hp <= cost) { deny('생명력이 부족하다 — 거울이 비웃는다.'); return; }
+        p.hp -= cost;
+        applyRelic(rollOneRelic());
+        log(`거울이 깨졌다 — 생명력 ${cost}을 잃었다.`, 'bad');
+      } else {
+        p.maxHp += 10; p.hp += 10;
+        log('거울 속의 네가 더 커졌다 — 최대 생명력 +10.', 'good');
+        Sfx.heal();
+      }
+    } else if (sh.kind === 'offering') {
+      if (index === 0) {
+        if (p.gold < 40) { deny('골드가 부족하다.'); return; }
+        p.gold -= 40;
+        applyRelic(rollOneRelic());
+        log('봉헌대가 골드를 삼켰다.', 'good');
+      } else {
+        const cost = Math.round(p.maxHp * 0.15);
+        if (p.hp <= cost) { deny('생명력이 부족하다.'); return; }
+        p.hp -= cost;
+        p.maxSp += 2; p.sp = Math.min(p.maxSp, p.sp + 2);
+        log('피가 봉헌대에 스며들었다 — 이성 최대치 +2.', 'good');
+      }
+    } else {
+      if (index === 0) {
+        p.sp = Math.min(p.maxSp, p.sp + 2);
+        p.hp = Math.max(1, p.hp - Math.round(p.maxHp * 0.08));
+        log('속삭임이 이성이 되었다 — 이성 +2.', 'good');
+        Sfx.ui();
+      } else {
+        gainGold(25);
+        log('귀로 흘러들어온 것이 금화가 되었다.', 'good');
+      }
+    }
+    sh.used = true;
+    G.shrineOpen = null;
     G.phase = 'playing';
     UI.close();
     UI.updateHUD(G);
@@ -4286,6 +4709,7 @@ const Game = (() => {
       buy,
       leaveShop,
       altar: altarChoice,
+      encounter: encounterChoice,
       skill: useSkill,
       item: useItem,
       attack: attackAction,
@@ -4351,6 +4775,19 @@ const Game = (() => {
       G.player.x = a.x; G.player.y = a.y; updateFOV();
       return onEnterTile(a.x, a.y);
     },
+    tpShrine: () => {
+      const s = G.objects.shrines[0];
+      if (!s) return false;
+      G.player.x = s.x; G.player.y = s.y; updateFOV();
+      return onEnterTile(s.x, s.y);
+    },
+    encounter: encounterChoice,
+    encounterInfo: () => (G.shrineOpen ? { kind: G.shrineOpen.kind, used: G.shrineOpen.used } : null),
+    items: () => Object.keys(ITEMS),
+    relicsAll: () => RELICS.map((r) => r.id),
+    enemiesAll: () => Object.keys(ENEMIES),
+    floors: () => FLOORS.map((f) => f.name),
+    bossNow: () => { const b = G.enemies.find((e) => e.boss && e.hp > 0); return b ? b.type : null; },
     chests: () => G.objects.chests.length,
     setFloor: (f) => {
       G.floor = f;

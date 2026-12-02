@@ -224,6 +224,11 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
   .rewards .card .cdesc{font-size:8.5px;line-height:1.35}
 }
 
+/* ── 상점 카드 (v2.0) ─────────────────────────────── */
+.panel .rewards .card{flex:0 0 118px;width:118px;min-height:158px}
+.panel .rewards .card .cfoot{font-weight:800}
+.panel .rewards .card .cost{left:auto;right:-6px}
+
 </style>
 </head>
 <body>
@@ -258,6 +263,8 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+  let __MUTED = false;
+  try { __MUTED = localStorage.getItem('dp_muted') === '1'; } catch (e) {}
   class Sfx {
     constructor() { this.ctx = null; }
     ensure() {
@@ -267,6 +274,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     }
     resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume().catch(function () {}); }
     tone(f, d, t, v, slide) {
+      if (__MUTED) return;
       const c = this.ensure(); if (!c) return;
       try {
         const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
@@ -311,7 +319,19 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     execute: { id: 'execute', name: '집행', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 10, exec: true }, up: { dmg: 4 }, desc: (v) => v.dmg + ' 피해. 대상 체력 30% 이하면 2배.' },
     fracture: { id: 'fracture', name: '파열', cost: 1, type: 'attack', color: '#ff7b8a', eff: { dmg: 5, vuln: 1 }, up: { dmg: 2 }, desc: (v) => v.dmg + ' 피해. 취약 ' + v.vuln + '.' },
     surge: { id: 'surge', name: '쇄도', cost: 0, type: 'skill', color: '#ffd166', eff: { draw: 1, energy: 1, exhaust: true }, up: {}, desc: () => '카드 1장 뽑기. 에너지 +1. 소모.' },
-    grace: { id: 'grace', name: '은총', cost: 2, type: 'skill', color: '#7dffc4', eff: { heal: 9, block: 6 }, up: { heal: 3, block: 3 }, desc: (v) => '체력 ' + v.heal + ' 회복. 방어도 ' + v.block + '.' }
+    grace: { id: 'grace', name: '은총', cost: 2, type: 'skill', color: '#7dffc4', eff: { heal: 9, block: 6 }, up: { heal: 3, block: 3 }, desc: (v) => '체력 ' + v.heal + ' 회복. 방어도 ' + v.block + '.' },
+
+    /* ── v2.0 신규 카드 10종 ── */
+    storm: { id: 'storm', name: '폭풍', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 7, all: true }, up: { dmg: 3 }, desc: (v) => '모든 적에게 ' + v.dmg + ' 피해.' },
+    riposte: { id: 'riposte', name: '반격', cost: 1, type: 'attack', color: '#ff9f6b', eff: { block: 8, dmg: 4 }, up: { block: 3, dmg: 2 }, desc: (v) => '방어도 ' + v.block + '. ' + v.dmg + ' 피해.' },
+    bloodrite: { id: 'bloodrite', name: '혈의식', cost: 0, type: 'skill', color: '#ff5c7a', eff: { hpCost: 4, energy: 2, draw: 1, exhaust: true }, up: {}, desc: () => '체력 4 소모. 에너지 +2. 카드 1장 뽑기. 소모.' },
+    snipe: { id: 'snipe', name: '저격', cost: 2, type: 'attack', color: '#ff7b8a', eff: { dmg: 22, vuln: 1 }, up: { dmg: 7 }, desc: (v) => v.dmg + ' 피해. 취약 ' + v.vuln + '.' },
+    ironwall: { id: 'ironwall', name: '철벽', cost: 2, type: 'skill', color: '#6fd8ff', eff: { block: 18 }, up: { block: 6 }, desc: (v) => '방어도 ' + v.block + '.' },
+    reap: { id: 'reap', name: '수확', cost: 2, type: 'attack', color: '#c9a6ff', eff: { dmg: 12, exec: true, heal: 3 }, up: { dmg: 4 }, desc: (v) => v.dmg + ' 피해(체력 30% 이하 2배). 체력 ' + v.heal + ' 회복.' },
+    meditate: { id: 'meditate', name: '명상', cost: 1, type: 'skill', color: '#6fd8ff', eff: { block: 4, draw: 2 }, up: { block: 3 }, desc: (v) => '방어도 ' + v.block + '. 카드 2장 뽑기.' },
+    venom: { id: 'venom', name: '독니', cost: 0, type: 'skill', color: '#b6ff8a', eff: { poison: 3 }, up: { poison: 2 }, desc: (v) => '부식 ' + v.poison + ' 부여.' },
+    aegis: { id: 'aegis', name: '이지스', cost: 3, type: 'skill', color: '#6fd8ff', eff: { block: 26, draw: 1 }, up: { block: 8 }, desc: (v) => '방어도 ' + v.block + '. 카드 1장 뽑기.' },
+    frenzy: { id: 'frenzy', name: '광란', cost: 1, type: 'power', color: '#ffd166', eff: { selfStr: 3, hpCost: 3 }, up: { selfStr: 1 }, desc: (v) => '힘 +' + v.selfStr + '. 체력 3 소모.' }
   };
   const POOL = Object.keys(CARDS).filter((k) => ['strike', 'guard', 'ember'].indexOf(k) < 0);
   const TYPE_LABEL = { attack: 'ATTACK', skill: 'SKILL', power: 'POWER' };
@@ -335,7 +355,12 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     crown: { id: 'crown', name: '잊힌 왕관', icon: '♛', desc: '전투 첫 턴에 카드 2장 추가 드로우.' },
     bell: { id: 'bell', name: '침묵의 종', icon: '♢', desc: '매 턴 시작 시 모든 적에게 1 피해.' },
     thorn: { id: 'thorn', name: '가시 왕관', icon: '✵', desc: '적이 공격할 때 그 적에게 2 피해.' },
-    vein: { id: 'vein', name: '기록의 혈관', icon: '⌁', desc: '전투 승리 시 최대 체력 +2, 체력 +2.' }
+    vein: { id: 'vein', name: '기록의 혈관', icon: '⌁', desc: '전투 승리 시 최대 체력 +2, 체력 +2.' },
+    hourglass: { id: 'hourglass', name: '뒤집힌 모래시계', icon: '⧗', desc: '전투 첫 턴에 에너지 +2.' },
+    mask: { id: 'mask', name: '무표정한 가면', icon: '☷', desc: '전투 시작 시 모든 적이 취약 1을 얻는다.' },
+    coin: { id: 'coin', name: '검은 동전', icon: '◎', desc: '전투 승리 시 점수 +200, 체력 5 회복.' },
+    sigil: { id: 'sigil', name: '봉인 표식', icon: '⛧', desc: '정예와 보스에게 주는 피해 +3.' },
+    candle: { id: 'candle', name: '꺼지지 않는 촛불', icon: '⌇', desc: '최대 체력 +15. 전투 승리 시 체력 2 회복.' }
   };
 
   /* ── 적 ─────────────────────────────────────────────── */
@@ -373,6 +398,16 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       name: '공백의 군주', art: '👑', hp: 300, color: '#ffd166', boss: true,
       pattern: [A(12), DB('vuln', 2), A(8, 2), BL(15), BU(3), A(18)],
       rage: [A(10, 3), A(22), BU(4), DB('weak', 2), A(14, 2), BL(20)]
+    },
+
+    /* ── v2.0 신규 적 ── */
+    choir: { name: '성가대의 잔향', art: '🎵', hp: 88, color: '#9fe9ff', pattern: [A(8, 2), DB('weak', 1), A(11)] },
+    bound: { name: '제본된 것', art: '📕', hp: 120, color: '#d8a06b', pattern: [BL(14), A(15), DB('vuln', 2), A(9, 2)] },
+    censor: { name: '검열관', art: '🕶️', hp: 170, color: '#ff5c7a', elite: true, pattern: [A(12, 2), BU(3), DB('weak', 2), A(19), BL(16)] },
+    archivist: {
+      name: '기록의 대주교', art: '📚', hp: 380, color: '#c9a6ff', boss: true,
+      pattern: [A(13), BU(3), A(9, 2), DB('vuln', 2), BL(18), A(20)],
+      rage: [A(11, 3), A(24), BU(4), DB('weak', 2), A(15, 2), BL(22)]
     }
   };
 
@@ -394,23 +429,76 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       normals: [['wraith', 'echo'], ['echo', 'echo'], ['wraith', 'wraith'], ['wraith', 'echo', 'echo']],
       elites: [['terminator'], ['terminator', 'wraith']],
       boss: 'sovereign'
+    },
+    {
+      name: 'B9F · 봉인 서고', sub: '읽으면 읽을수록 기록이 너를 읽는다.',
+      normals: [['choir', 'choir'], ['bound', 'choir'], ['bound'], ['choir', 'echo']],
+      elites: [['censor'], ['censor', 'choir']],
+      boss: 'archivist'
     }
   ];
 
   const MAP_LAYOUT = [
     [{ type: 'battle' }, { type: 'battle' }],
-    [{ type: 'battle' }, { type: 'elite' }],
+    [{ type: 'battle' }, { type: 'event' }],
+    [{ type: 'elite' }, { type: 'shop' }],
     [{ type: 'rest' }, { type: 'treasure' }],
     [{ type: 'battle' }, { type: 'elite' }],
-    [{ type: 'battle' }, { type: 'rest' }]
+    [{ type: 'event' }, { type: 'rest' }],
+    [{ type: 'battle' }, { type: 'shop' }]
   ];
   const NODE_INFO = {
     battle: { icon: '⚔', name: '전투', desc: '기록의 잔재와 싸운다. 카드 보상.' },
     elite: { icon: '☠', name: '정예', desc: '강력한 적. 카드 + 유물 보상.' },
     rest: { icon: '✚', name: '휴식', desc: '체력을 회복하거나 카드를 단련한다.' },
     treasure: { icon: '◈', name: '보물', desc: '유물을 하나 얻는다.' },
+    shop: { icon: '⌂', name: '상점', desc: '골드로 카드·유물·회복을 산다.' },
+    event: { icon: '?', name: '기록 조각', desc: '이상한 기록을 마주한다. 선택의 대가.' },
     boss: { icon: '👑', name: '보스', desc: '층의 주인. 쓰러뜨리면 다음 층으로.' }
   };
+
+  /* ── 미니 이벤트 ────────────────────────────────────── */
+  const EVENTS = [
+    {
+      id: 'mirror', title: '거울 앞의 기록',
+      text: '깨진 거울에 비친 것이 너보다 먼저 웃었다.',
+      opts: [
+        { label: '거울을 깬다 — 체력 8 소모, 유물 획득', apply: function () { R.hp = Math.max(1, R.hp - 8); takeFreeRelic(); } },
+        { label: '바라본다 — 최대 체력 +6', apply: function () { R.maxHp += 6; R.hp += 6; } },
+        { label: '돌아선다 — 아무 일도 없다', apply: function () { } }
+      ]
+    },
+    {
+      id: 'fountain', title: '잉크 샘',
+      text: '검은 잉크가 솟는 샘. 마시면 기록이 지워질지도 모른다.',
+      opts: [
+        { label: '마신다 — 체력 25% 회복, 카드 1장 소실', apply: function () { R.hp = Math.min(R.maxHp, R.hp + Math.round(R.maxHp * 0.25)); if (R.deck.length > 6) R.deck.splice(Math.floor(Math.random() * R.deck.length), 1); } },
+        { label: '병에 담는다 — 골드 +70', apply: function () { R.gold += 70; } },
+        { label: '지나간다', apply: function () { } }
+      ]
+    },
+    {
+      id: 'scribe', title: '삭제된 서기',
+      text: '팔이 지워진 서기가 남은 손으로 카드 한 장을 내민다.',
+      opts: [
+        { label: '카드를 받는다 — 무작위 강화 카드 획득', apply: function () { const c = inst(pick(POOL), true); R.deck.push(c); } },
+        { label: '서기를 기록한다 — 골드 +40, 점수 +150', apply: function () { R.gold += 40; R.score += 150; } },
+        { label: '무시한다', apply: function () { } }
+      ]
+    },
+    {
+      id: 'bell', title: '울리지 않는 종',
+      text: '종을 울리면 무언가가 대답할 것이다.',
+      opts: [
+        { label: '울린다 — 유물 획득, 체력 10 소모', apply: function () { R.hp = Math.max(1, R.hp - 10); takeFreeRelic(); } },
+        { label: '줄을 자른다 — 골드 +90', apply: function () { R.gold += 90; } },
+        { label: '그대로 둔다', apply: function () { } }
+      ]
+    }
+  ];
+
+  /* ── 상점 ───────────────────────────────────────────── */
+  const CARD_PRICE = [45, 55, 65];
 
   /* ── 게임 상태 ──────────────────────────────────────── */
   let R = null;      // 런
@@ -434,8 +522,9 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     for (let i = 0; i < 4; i++) deck.push(inst('guard'));
     deck.push(inst('ember'));
     return {
-      act: 0, row: 0, hp: 70, maxHp: 70, deck: deck, relics: [],
+      act: 0, row: 0, hp: 70, maxHp: 70, deck: deck, relics: [], gold: 40,
       map: MAP_LAYOUT.map((r) => r.map((n) => ({ type: n.type }))),
+      shop: null, event: null,
       score: 0, battles: 0, kills: 0, started: Date.now()
     };
   }
@@ -493,6 +582,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     if (hasRelic('fragment')) B.status.str += 1;
     if (hasRelic('mirror')) B.block += 10;
     foes.forEach(rollIntent);
+    if (hasRelic('mask')) foes.forEach(function (e) { e.status.vuln += 1; });
     ui = 'battle';
     startTurn(true);
   }
@@ -521,6 +611,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     B.turn++;
     B.block = 0;
     B.energy = B.maxEnergy;
+    if (hasRelic('hourglass') && B.turn === 1) B.energy += 2;
     // 플레이어 부식
     if (B.status.poison > 0) {
       R.hp -= B.status.poison;
@@ -567,7 +658,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     if (v.dmg) {
       const targets = v.all ? B.enemies.filter((e) => !e.dead) : (target ? [target] : []);
       targets.forEach((e) => {
-        let dmgBase = v.dmg + B.status.str + atkBonus();
+        let dmgBase = v.dmg + B.status.str + atkBonus() + ((hasRelic('sigil') && (e.elite || e.boss)) ? 3 : 0);
         if (v.exec && e.hp <= e.maxHp * 0.3) dmgBase *= 2;
         let hits = v.hits || 1;
         for (let h = 0; h < hits; h++) {
@@ -620,8 +711,11 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     ui = 'reward';
     R.battles++;
     R.score += B.kind === 'boss' ? 1200 : B.kind === 'elite' ? 400 : 180;
+    R.gold += B.kind === 'boss' ? 80 : B.kind === 'elite' ? 55 : 30 + Math.min(20, R.kills);
     if (hasRelic('pact')) R.hp = Math.min(R.maxHp, R.hp + 3);
     if (hasRelic('vein')) { R.maxHp += 2; R.hp = Math.min(R.maxHp, R.hp + 2); }
+    if (hasRelic('coin')) { R.score += 200; R.hp = Math.min(R.maxHp, R.hp + 5); }
+    if (hasRelic('candle')) R.hp = Math.min(R.maxHp, R.hp + 2);
     sfx.win();
     if (B.kind === 'boss') { actCleared(); return; }
     lastReward = rollRewards(3);
@@ -761,12 +855,25 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
 
   function takeRelic(id) {
     if (!id || relicOwned(id)) { afterNode(); return; }
-    R.relics.push(id);
-    if (id === 'shroud') { R.maxHp += 20; R.hp += 20; }
-    if (id === 'heart') { R.maxHp -= 10; R.hp = Math.min(R.hp, R.maxHp); }
+    grantRelic(id);
     sfx.win();
     if (ui === 'actrelict') { ui = 'map'; B = null; render(); return; }
     afterNode();
+  }
+
+  function grantRelic(id) {
+    if (!id || relicOwned(id)) return false;
+    R.relics.push(id);
+    if (id === 'shroud') { R.maxHp += 20; R.hp += 20; }
+    if (id === 'heart') { R.maxHp -= 10; R.hp = Math.min(R.hp, R.maxHp); }
+    if (id === 'candle') { R.maxHp += 15; R.hp += 15; }
+    return true;
+  }
+
+  function takeFreeRelic() {
+    const pool = rollRelics(1);
+    if (pool.length) grantRelic(pool[0]);
+    sfx.win();
   }
 
   function actCleared() {
@@ -800,6 +907,24 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     else if (node.type === 'elite') startBattle('elite');
     else if (node.type === 'rest') { ui = 'rest'; render(); }
     else if (node.type === 'treasure') { lastRelics = rollRelics(2); ui = 'treasure'; render(); }
+    else if (node.type === 'shop') { genShop(); ui = 'shop'; render(); }
+    else if (node.type === 'event') { genEvent(); ui = 'event'; render(); }
+  }
+
+  function genShop() {
+    R.shop = {
+      cards: rollRewards(3).map(function (c, i) { return { card: c, price: CARD_PRICE[i] + Math.floor(R.act * 6) }; }),
+      relic: rollRelics(1)[0] || null,
+      relicPrice: 95 + R.act * 10,
+      heal: Math.round(R.maxHp * 0.3),
+      healPrice: 45,
+      soldRelic: false,
+      healBought: false
+    };
+  }
+
+  function genEvent() {
+    R.eventIdx = pick(EVENTS.map(function (e, i) { return i; }));
   }
 
   function rest(kind) {
@@ -818,6 +943,34 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
     }
   }
 
+
+  /* ── 음소거 토글 (v2.0) ── */
+  function toggleMute() {
+    __MUTED = !__MUTED;
+    try { localStorage.setItem('dp_muted', __MUTED ? '1' : '0'); } catch (e) {}
+    const b = document.getElementById('muteBtn');
+    if (b) { b.classList.toggle('off', __MUTED); b.textContent = __MUTED ? '♪̸' : '♪'; }
+    if (!__MUTED) { try { tone(660, 0.07, 'triangle', 0.02, 880); } catch (e) {} }
+  }
+  (function () {
+    const top = document.querySelector('.top');
+    if (!top) return;
+    const b = document.createElement('button');
+    b.id = 'muteBtn';
+    b.className = 'menubtn';
+    b.title = '음소거 (M)';
+    b.textContent = __MUTED ? '♪̸' : '♪';
+    b.style.marginRight = '6px';
+    b.style.fontSize = '13px';
+    if (__MUTED) b.classList.add('off');
+    b.addEventListener('click', function (e) { e.preventDefault(); toggleMute(); });
+    top.insertBefore(b, top.querySelector('#menuBtn'));
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMute(); }
+    });
+  })();
+
   /* ── 렌더 ───────────────────────────────────────────── */
   const screen = $('#screen');
   const meta = $('#meta');
@@ -825,13 +978,15 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
   function render() {
     if (paused) return;
     if (!R) { ui = 'title'; renderTitle(); meta.textContent = 'TURN-BASED DECKBUILDER'; return; }
-    meta.textContent = ACTS[R.act].name + ' · HP ' + R.hp + '/' + R.maxHp + ' · ' + R.score + ' pts';
+    meta.textContent = ACTS[R.act].name + ' · HP ' + R.hp + '/' + R.maxHp + ' · ' + R.gold + ' G · ' + R.score + ' pts';
     if (ui === 'map') renderMap();
     else if (ui === 'battle') renderBattle();
     else if (ui === 'reward') renderReward();
     else if (ui === 'relic') renderRelicChoice();
     else if (ui === 'treasure') renderTreasure();
     else if (ui === 'rest') renderRest();
+    else if (ui === 'shop') renderShop();
+    else if (ui === 'event') renderEvent();
     else if (ui === 'actclear') renderActClear();
     else if (ui === 'actrelict') renderActRelic();
     else if (ui === 'result') renderResult();
@@ -844,7 +999,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       '<div class="center"><div class="titlewrap">' +
       '<div class="kicker">HAMIN ARCADE · DECKBUILDER</div>' +
       '<h1><span>VOID ARCHIVE</span><em>공백 기록</em></h1>' +
-      '<p class="tag">삼층의 기록관을 내려가며 카드를 모으고, 적의 의도를 읽고, 한 턴을 설계하라. 공백의 군주가 마지막 문을 지킨다.</p>' +
+      '<p class="tag">네 층의 기록관을 내려가며 카드를 모으고, 적의 의도를 읽고, 한 턴을 설계하라. 상점과 기록 조각, 휴식처가 길을 가른다.</p>' +
       '<div class="titleart"><div class="orb">☾</div><div class="orb">◈</div><div class="orb">†</div><div class="orb">◉</div></div>' +
       '<button class="startbtn" data-act="start">ENTER ARCHIVE</button>' +
       '<div class="bestline">' + bestTxt + '</div>' +
@@ -854,7 +1009,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       '<span><b>턴 종료</b> 손패를 버리고 적의 턴으로</span>' +
       '<span><b>보상</b> 전투 후 카드 1장 · 정예는 유물까지</span>' +
       '</div>' +
-      '<div class="ver">v1.0 · 카드 22종 · 유물 5종 · 3개 층 · 보스 3종</div>' +
+      '<div class="ver">v2.0 · 카드 33종 · 유물 15종 · 4개 층 · 보스 4종 · 상점/기록 조각</div>' +
       '</div></div>';
   }
 
@@ -881,7 +1036,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       '<div class="mdesc">층의 주인. 쓰러뜨리면 다음 층으로.</div></div>' +
       '<span class="marrow">' + (bossCur ? '▶' : '') + '</span></div>');
     html += rows.join('') + '</div>';
-    html += '<div class="piles" style="margin-top:6px"><span>덱 ' + R.deck.length + '장</span><span>' + R.hp + ' / ' + R.maxHp + ' HP</span></div>';
+    html += '<div class="piles" style="margin-top:6px"><span>덱 ' + R.deck.length + '장</span><span>' + R.hp + ' / ' + R.maxHp + ' HP</span><span>' + R.gold + ' G</span></div>';
     html += relicBarHTML();
     html += '</div>';
     screen.innerHTML = html;
@@ -1020,6 +1175,92 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       '</div>' + relicBarHTML() + '</div>';
   }
 
+  function shopCardHTML(entry, i) {
+    if (!entry) return '<div style="width:120px;min-height:160px;display:flex;align-items:center;justify-content:center;border:1px dashed rgba(140,120,200,.25);border-radius:12px;font:700 9px ui-monospace,monospace;color:#5d5680">SOLD</div>';
+    const c = entry.card, d = CARDS[c.id], v = values(c);
+    return '<button class="card" style="--cl:' + d.color + '" data-act="buycard" data-i="' + i + '">' +
+      '<span class="cost">' + d.cost + '</span>' +
+      '<span class="ctype">' + TYPE_LABEL[d.type] + '</span>' +
+      '<span class="cname">' + esc(d.name) + '</span>' +
+      '<span class="cdesc">' + esc(d.desc(v)) + '</span>' +
+      '<span class="cfoot" style="color:#ffd166">' + entry.price + ' G</span>' +
+      '</button>';
+  }
+
+  function renderShop() {
+    const s = R.shop;
+    if (!s) { ui = 'map'; render(); return; }
+    const relicHtml = s.relic && !s.soldRelic
+      ? '<button class="relicopt" data-act="buyrelic"><span class="ri">' + RELICS[s.relic].icon + '</span>' +
+        '<span><span class="rn">' + esc(RELICS[s.relic].name) + '</span><span class="rd">' + esc(RELICS[s.relic].desc) + '</span></span>' +
+        '<span style="margin-left:auto;font:700 10px ui-monospace,monospace;color:#ffd166">' + s.relicPrice + ' G</span></button>'
+      : '<div class="psub" style="opacity:.6">유물은 모두 팔렸다.</div>';
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">상점 · 잊힌 서점</div>' +
+      '<div class="psub">골드 <b style="color:#ffd166">' + R.gold + ' G</b> · 카드 한 장과 유물, 회복을 판다.</div>' +
+      '<div class="rewards" style="gap:8px">' + s.cards.map(shopCardHTML).join('') + '</div>' +
+      '<div class="relics" style="margin-top:10px">' + relicHtml + '</div>' +
+      '<div class="restopts">' +
+      (s.healBought
+        ? '<button class="btn ghost" disabled style="opacity:.45">회복 구매완료</button>'
+        : '<button class="btn" data-act="buyheal">회복 ' + s.heal + ' — ' + s.healPrice + ' G</button>') +
+      '<button class="btn ghost" data-act="leaveshop">가계를 떠난다</button>' +
+      '</div>' + relicBarHTML() + '</div>';
+  }
+
+  function renderEvent() {
+    const ev = EVENTS[R.eventIdx] || EVENTS[0];
+    screen.innerHTML =
+      '<div class="panel"><div class="ptitle">' + esc(ev.title) + '</div>' +
+      '<div class="psub">' + esc(ev.text) + '<br>HP ' + R.hp + ' / ' + R.maxHp + ' · ' + R.gold + ' G</div>' +
+      '<div class="restopts">' + ev.opts.map(function (o, i) {
+        return '<button class="btn" data-act="eventopt" data-i="' + i + '">' + esc(o.label) + '</button>';
+      }).join('') + '</div>' + relicBarHTML() + '</div>';
+  }
+
+  function buyCard(i) {
+    const s = R.shop;
+    if (!s) return;
+    const entry = s.cards[i];
+    if (!entry) return;
+    if (R.gold < entry.price) { toast('골드가 부족합니다'); return; }
+    R.gold -= entry.price;
+    R.deck.push(entry.card);
+    s.cards[i] = null;
+    sfx.card();
+    toast(CARDS[entry.card.id].name + ' 구매');
+    render();
+  }
+  function buyRelic() {
+    const s = R.shop;
+    if (!s || !s.relic || s.soldRelic) return;
+    if (R.gold < s.relicPrice) { toast('골드가 부족합니다'); return; }
+    R.gold -= s.relicPrice;
+    grantRelic(s.relic);
+    s.soldRelic = true;
+    sfx.win();
+    toast(RELICS[s.relic].name + ' 획득');
+    render();
+  }
+  function buyHeal() {
+    const s = R.shop;
+    if (!s || s.healBought) return;
+    if (R.gold < s.healPrice) { toast('골드가 부족합니다'); return; }
+    R.gold -= s.healPrice;
+    R.hp = Math.min(R.maxHp, R.hp + s.heal);
+    s.healBought = true;
+    sfx.win();
+    toast('체력 ' + s.heal + ' 회복');
+    render();
+  }
+  function eventPick(i) {
+    const ev = EVENTS[R.eventIdx];
+    if (!ev || !ev.opts[i]) return;
+    ev.opts[i].apply();
+    sfx.click();
+    afterNode();
+  }
+
   function renderActClear() {
     const nextActName = R.act + 1 < ACTS.length ? ACTS[R.act + 1].name : '';
     screen.innerHTML =
@@ -1097,6 +1338,11 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       return;
     }
     if (act === 'rest') { rest(el.getAttribute('data-kind')); return; }
+    if (act === 'buycard') { buyCard(i); return; }
+    if (act === 'buyrelic') { buyRelic(); return; }
+    if (act === 'buyheal') { buyHeal(); return; }
+    if (act === 'leaveshop') { afterNode(); return; }
+    if (act === 'eventopt') { eventPick(i); return; }
     if (act === 'nextact') { nextAct(); return; }
     if (act === 'title') { R = null; B = null; ui = 'title'; render(); return; }
   });
@@ -1134,6 +1380,7 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       return {
         ui: ui, act: R ? R.act + 1 : 0, row: R ? R.row : 0, hp: R ? R.hp : 0, maxHp: R ? R.maxHp : 0,
         deck: R ? R.deck.length : 0, relics: R ? R.relics.slice() : [], score: R ? R.score : 0,
+        gold: R ? R.gold : 0, shop: R && R.shop ? true : false, event: R && R.eventIdx != null ? R.eventIdx : -1,
         hand: B ? B.hand.map(function (c) { return CARDS[c.id].name + (c.up ? '+' : ''); }) : [],
         energy: B ? B.energy : 0, block: B ? B.block : 0, turn: B ? B.turn : 0,
         enemies: B ? B.enemies.map(function (e) { return { name: e.name, hp: e.hp, max: e.maxHp, block: e.block, intent: e.intent, dead: e.dead }; }) : []
@@ -1171,7 +1418,16 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
       return window.__dp.state();
     },
     log: function () { return B ? B.log : ''; },
-    act: function () { return ACTS.map(function (a) { return a.name; }); }
+    act: function () { return ACTS.map(function (a) { return a.name; }); },
+    gold: function (n) { if (R) { R.gold = n; render(); } return window.__dp.state(); },
+    grantRelic: function (id) { if (R) { grantRelic(id); render(); } return window.__dp.state(); },
+    openShop: function () { if (!R) return null; genShop(); ui = 'shop'; render(); return R.shop; },
+    openEvent: function (i) { if (!R) return null; R.eventIdx = i == null ? 0 : i; ui = 'event'; render(); return ui; },
+    eventPick: function (i) { eventPick(i); return window.__dp.state(); },
+    buyCard: function (i) { buyCard(i); return window.__dp.state(); },
+    buyRelic: function () { buyRelic(); return window.__dp.state(); },
+    buyHeal: function () { buyHeal(); return window.__dp.state(); },
+    counts: function () { return { cards: Object.keys(CARDS).length, relics: Object.keys(RELICS).length, enemies: Object.keys(ENEMIES).length, acts: ACTS.length, events: EVENTS.length }; }
   };
 })();
 

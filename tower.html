@@ -123,6 +123,19 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
 .ovstats{display:flex;justify-content:center;gap:20px;margin-top:14px;font:600 8.5px var(--mono);letter-spacing:.1em;color:#7f9cb4}
 .ovstats b{display:block;font:800 14px var(--mono);color:#fff;margin-top:4px}
 
+/* ── 맵 프리셋 선택 (v2.0) ──────────────────────────── */
+.maplabel{margin:10px 0 5px;font:700 8.5px var(--mono,ui-monospace);letter-spacing:.22em;color:#6f8aa0;text-align:left}
+.maps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.mcard{display:flex;flex-direction:column;gap:2px;padding:8px 9px;text-align:left;cursor:pointer;
+  border:1px solid rgba(90,150,190,.3);border-radius:9px;background:rgba(8,16,30,.85);color:#cfe6f2;
+  font-family:ui-monospace,monospace;transition:border-color .15s,box-shadow .15s,transform .15s}
+.mcard b{font-size:11px;letter-spacing:.06em;color:#eaf6ff}
+.mcard span{font-size:8px;letter-spacing:.14em;color:#5fd8ff}
+.mcard i{font-style:normal;font-size:8.5px;line-height:1.35;color:#8fa9b9;word-break:keep-all}
+.mcard:hover{transform:translateY(-1px);border-color:rgba(120,230,255,.6)}
+.mcard.on{border-color:#33e6ff;box-shadow:0 0 0 1px #33e6ff,0 0 16px rgba(51,230,255,.24)}
+@media(max-width:520px){.maps{gap:5px}.mcard{padding:6px 7px}.mcard i{display:none}.mcard b{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -173,7 +186,10 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       <div class="panel wide">
         <div class="kicker">NEON AEGIS · GRID DEFENSE</div>
         <h1><span>NEON AEGIS</span><em>네온 이지스</em></h1>
-        <p class="tag">경로를 따라 몰려오는 침식체를 막아라. 네 종류의 포탑을 세우고, 업그레이드로 화력을 키워 15웨이브를 버텨라. 이후는 무한.</p>
+        <p class="tag">세 가지 맵 중 하나를 골라 경로를 따라 몰려오는 침식체를 막아라. 다섯 종류의 포탑을 세우고, 업그레이드로 화력을 키워 15웨이브를 버텨라. 이후는 무한.</p>
+        <div class="maplabel">맵 프리셋</div>
+        <div class="maps" id="mapList"></div>
+        <div class="maplabel">포탑</div>
         <div class="twgrid" id="twGrid"></div>
         <div class="tips">빈 칸을 눌러 포탑을 세우고, 세운 포탑을 눌러 업그레이드·판매. 상단 <b>1×/2×</b>로 배속.</div>
         <button class="btn primary start" id="ovStart">방어 시작</button>
@@ -186,6 +202,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     <button class="tw" data-tower="slow"><i>❄</i><b>슬로우</b><span>50</span></button>
     <button class="tw" data-tower="splash"><i>✹</i><b>스플래시</b><span>85</span></button>
     <button class="tw" data-tower="rail"><i>⌁</i><b>레일</b><span>120</span></button>
+    <button class="tw" data-tower="chain"><i>⚡</i><b>체인</b><span>130</span></button>
     <button class="cancel hidden" id="cancelBtn">취소</button>
   </div>
 </div>
@@ -204,12 +221,15 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
   /* ── 사운드 ─────────────────────────────────────────── */
   const AC = window.AudioContext || window.webkitAudioContext;
   let actx = null;
+  let muted = false;
+  try { muted = localStorage.getItem('na_muted') === '1'; } catch (e) {}
   function audio() {
     if (actx) return actx;
     try { if (AC) actx = new AC(); } catch (e) { actx = null; }
     return actx;
   }
   function tone(f, d, type, v, slide) {
+    if (muted) return;
     const c = audio(); if (!c) return;
     try {
       if (c.state === 'suspended') c.resume().catch(function () {});
@@ -223,61 +243,102 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
 
   /* ── 설정 ───────────────────────────────────────────── */
   const COLS = 12, ROWS = 9;
-  const WAYPOINTS = [[0, 2], [4, 2], [4, 6], [8, 6], [8, 2], [11, 2]];
+  const MAPS = {
+    basic: {
+      id: 'basic', name: '직선 요새', tag: '기본',
+      desc: '한 번 꺾이는 단일 경로. 처음 막기에 좋다.',
+      paths: [[[0, 2], [4, 2], [4, 6], [8, 6], [8, 2], [11, 2]]]
+    },
+    dual: {
+      id: 'dual', name: '이중 경로', tag: '분기',
+      desc: '위아래 두 갈래로 동시에 들어온다. 화력을 나눠라.',
+      paths: [
+        [[0, 1], [5, 1], [5, 4], [11, 4]],
+        [[0, 7], [5, 7], [5, 4], [11, 4]]
+      ]
+    },
+    spiral: {
+      id: 'spiral', name: '나선 회랑', tag: '나선',
+      desc: '안쪽으로 감기는 긴 나선. 포탑 한 자리로 두 번 때린다.',
+      paths: [[[0, 4], [2, 4], [2, 1], [6, 1], [6, 7], [9, 7], [9, 3], [11, 3]]]
+    }
+  };
+  let MAPID = 'basic';
   const TOWERS = {
     laser: { key: 'laser', name: '레이저', cost: 60, color: '#33e6ff', range: 2.6, dmg: 9, cd: 0.32, mode: 'beam', desc: '단일 대상 속사' },
     slow: { key: 'slow', name: '슬로우', cost: 50, color: '#a06cff', range: 2.4, dmg: 2, cd: 0.9, mode: 'slow', slow: 0.5, dur: 1.3, desc: '광역 감속' },
     splash: { key: 'splash', name: '스플래시', cost: 85, color: '#ff9f1c', range: 2.55, dmg: 20, cd: 1.25, mode: 'splash', aoe: 0.85, desc: '광역 폭발' },
-    rail: { key: 'rail', name: '레일', cost: 120, color: '#eafcff', range: 5.6, dmg: 62, cd: 2.3, mode: 'rail', pierce: 2, desc: '장거리 관통 저격' }
+    rail: { key: 'rail', name: '레일', cost: 120, color: '#eafcff', range: 5.6, dmg: 62, cd: 2.3, mode: 'rail', pierce: 2, desc: '장거리 관통 저격' },
+    chain: { key: 'chain', name: '체인', cost: 130, color: '#ffe066', range: 2.8, dmg: 24, cd: 1.5, mode: 'chain', chains: 3, desc: '연쇄 번개' }
   };
   const ENEMIES = {
     grunt: { name: '칩식체', hp: 26, speed: 1.15, bounty: 7, armor: 0, r: 0.3, color: '#ff5470' },
     runner: { name: '질주체', hp: 16, speed: 2.15, bounty: 6, armor: 0, r: 0.24, color: '#ffd166' },
     tank: { name: '장갑체', hp: 110, speed: 0.72, bounty: 16, armor: 3, r: 0.4, color: '#8b9cff' },
     swarm: { name: '군체', hp: 13, speed: 1.55, bounty: 5, armor: 0, r: 0.2, color: '#6dffb0' },
-    boss: { name: '심층체', hp: 900, speed: 0.6, bounty: 150, armor: 6, r: 0.62, color: '#ff3d9a' }
+    boss: { name: '심층체', hp: 900, speed: 0.6, bounty: 150, armor: 6, r: 0.62, color: '#ff3d9a' },
+    /* v2.0 특수 적 */
+    shield: { name: '실드체', hp: 70, speed: 0.95, bounty: 14, armor: 2, r: 0.34, color: '#7ee8ff', shield: 60 },
+    sprinter: { name: '고속체', hp: 22, speed: 3.0, bounty: 8, armor: 0, r: 0.22, color: '#fff3a8' },
+    splitter: { name: '분열체', hp: 58, speed: 1.1, bounty: 12, armor: 1, r: 0.32, color: '#b6ff8a', split: 2 }
   };
   const MAX_WAVE = 15;
 
   /* ── 경로 ───────────────────────────────────────────── */
-  const PATH = [];
-  (function buildPath() {
-    const seen = {};
-    for (let i = 0; i < WAYPOINTS.length - 1; i++) {
-      let [x, y] = WAYPOINTS[i];
-      const [tx, ty] = WAYPOINTS[i + 1];
-      const dx = Math.sign(tx - x), dy = Math.sign(ty - y);
-      while (x !== tx || y !== ty) {
-        if (!seen[x + ',' + y]) { PATH.push({ c: x, r: y }); seen[x + ',' + y] = 1; }
-        x += dx; y += dy;
-      }
-    }
-    const last = WAYPOINTS[WAYPOINTS.length - 1];
-    if (!seen[last[0] + ',' + last[1]]) PATH.push({ c: last[0], r: last[1] });
-  })();
-  const PATH_PTS = PATH.map(function (p) { return { x: p.c + 0.5, y: p.r + 0.5 }; });
-  const SEGS = [];
+  let PATHS = [];
+  let PATH_SET = {};
   let PATH_LEN = 0;
-  for (let i = 0; i < PATH_PTS.length - 1; i++) {
-    const a = PATH_PTS[i], b = PATH_PTS[i + 1];
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    SEGS.push({ a: a, b: b, len: len, at: PATH_LEN });
-    PATH_LEN += len;
+
+  function buildMap(id) {
+    if (!MAPS[id]) id = 'basic';
+    MAPID = id;
+    PATHS = [];
+    PATH_SET = {};
+    PATH_LEN = 0;
+    MAPS[id].paths.forEach(function (wps) {
+      const cells = [];
+      const seen = {};
+      for (let i = 0; i < wps.length - 1; i++) {
+        let x = wps[i][0], y = wps[i][1];
+        const tx = wps[i + 1][0], ty = wps[i + 1][1];
+        const dx = Math.sign(tx - x), dy = Math.sign(ty - y);
+        while (x !== tx || y !== ty) {
+          if (!seen[x + ',' + y]) { cells.push({ c: x, r: y }); seen[x + ',' + y] = 1; }
+          x += dx; y += dy;
+        }
+      }
+      const last = wps[wps.length - 1];
+      if (!seen[last[0] + ',' + last[1]]) cells.push({ c: last[0], r: last[1] });
+      cells.forEach(function (p) { PATH_SET[p.c + ',' + p.r] = 1; });
+      const pts = cells.map(function (p) { return { x: p.c + 0.5, y: p.r + 0.5 }; });
+      const segs = [];
+      let len = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const l = Math.hypot(b.x - a.x, b.y - a.y);
+        segs.push({ a: a, b: b, len: l, at: len });
+        len += l;
+      }
+      PATHS.push({ pts: pts, segs: segs, len: len });
+      PATH_LEN = Math.max(PATH_LEN, len);
+    });
   }
-  function posAt(d) {
-    if (d <= 0) return { x: PATH_PTS[0].x, y: PATH_PTS[0].y, ang: 0 };
-    for (let i = 0; i < SEGS.length; i++) {
-      const s = SEGS[i];
+  buildMap('basic');
+
+  function posAt(d, lane) {
+    const P = PATHS[lane] || PATHS[0];
+    if (d <= 0) return { x: P.pts[0].x, y: P.pts[0].y, ang: 0 };
+    for (let i = 0; i < P.segs.length; i++) {
+      const s = P.segs[i];
       if (d <= s.at + s.len) {
         const t = (d - s.at) / s.len;
         return { x: lerp(s.a.x, s.b.x, t), y: lerp(s.a.y, s.b.y, t), ang: Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) };
       }
     }
-    const e = PATH_PTS[PATH_PTS.length - 1];
+    const e = P.pts[P.pts.length - 1];
     return { x: e.x, y: e.y, ang: 0 };
   }
-  const PATH_SET = {};
-  PATH.forEach(function (p) { PATH_SET[p.c + ',' + p.r] = 1; });
+  function pathLen(lane) { const P = PATHS[lane] || PATHS[0]; return P.len; }
 
   /* ── 캔버스 ─────────────────────────────────────────── */
   const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -359,6 +420,10 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       for (let i = 0; i < n; i++) list.push(i % 3 === 0 ? 'runner' : 'grunt');
       for (let i = 0; i < 3; i++) list.push('swarm');
     }
+    // v2.0 특수 적 편성
+    if (w >= 2) for (let i = 0; i < 2 + Math.floor(w / 5); i++) list.push('sprinter');
+    if (w >= 3) for (let i = 0; i < 1 + Math.floor(w / 4); i++) list.push('splitter');
+    if (w >= 4) for (let i = 0; i < 1 + Math.floor(w / 6); i++) list.push('shield');
     return { list: list, hpMul: hpMul };
   }
 
@@ -384,11 +449,15 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
 
   function spawnEnemy(s) {
     const def = ENEMIES[s.type];
+    const lane = Math.floor(Math.random() * PATHS.length);
     G.enemies.push({
-      type: s.type, hp: s.hp, max: s.hp, d: 0,
+      type: s.type, hp: s.hp, max: s.hp, d: 0, lane: lane,
       speed: def.speed * (1 + Math.min(0.35, G.wave * 0.012)),
       armor: def.armor, bounty: def.bounty, r: def.r, color: def.color,
-      slowT: 0, slowF: 1, hitT: 0, boss: s.type === 'boss'
+      slowT: 0, slowF: 1, hitT: 0, boss: s.type === 'boss',
+      shield: def.shield ? Math.round(def.shield * (1 + G.wave * 0.06)) : 0,
+      maxShield: def.shield ? Math.round(def.shield * (1 + G.wave * 0.06)) : 0,
+      split: def.split || 0
     });
   }
 
@@ -421,6 +490,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       range: def.range + (t.lv - 1) * 0.34,
       aoe: (def.aoe || 0) + (t.lv - 1) * 0.14,
       pierce: (def.pierce || 0) + (t.lv - 1),
+      chains: (def.chains || 0) + (t.lv - 1),
       slow: def.slow ? Math.min(0.72, def.slow + (t.lv - 1) * 0.1) : 0,
       dur: (def.dur || 0) + (t.lv - 1) * 0.25
     };
@@ -471,7 +541,18 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
 
   /* ── 전투 ───────────────────────────────────────────── */
   function damage(e, amount) {
-    const dmg = Math.max(1, amount - e.armor);
+    let dmg = Math.max(1, amount - e.armor);
+    if (e.shield > 0) {
+      const ab = Math.min(e.shield, dmg);
+      e.shield -= ab; dmg -= ab;
+      e.hitT = 0.1;
+      if (e.shield <= 0) {
+        const p = posAt(e.d, e.lane);
+        G.shots.push({ kind: 'ring', x: pxX(p.x), y: pxY(p.y), r: 10, maxR: cw * 0.8, color: '#7ee8ff', life: 0.3, max: 0.3 });
+        tone(880, 0.1, 'square', 0.02, 1400);
+      }
+    }
+    if (dmg <= 0) return;
     e.hp -= dmg; e.hitT = 0.12;
     if (e.hp <= 0) kill(e);
   }
@@ -481,8 +562,20 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     G.enemies.splice(idx, 1);
     G.gold += e.bounty; G.kills++; G.score += e.bounty * 3;
     for (let i = 0; i < (e.boss ? 26 : 7); i++) {
-      const p = posAt(e.d);
+      const p = posAt(e.d, e.lane);
       G.parts.push({ x: pxX(p.x), y: pxY(p.y), vx: rnd(-120, 120), vy: rnd(-120, 60), life: rnd(0.3, 0.7), max: 0.7, color: e.color, size: e.boss ? 4 : 2.4 });
+    }
+    // 분열체 — 죽으면 작은 개체로 갈라진다
+    if (e.split) {
+      for (let i = 0; i < e.split; i++) {
+        const hp = Math.max(6, Math.round(e.max * 0.32));
+        G.enemies.push({
+          type: 'swarm', hp: hp, max: hp, d: Math.max(0, e.d - 0.15 - i * 0.2), lane: e.lane,
+          speed: 1.8, armor: 0, bounty: 4, r: 0.19, color: '#b6ff8a',
+          slowT: 0, slowF: 1, hitT: 0, boss: false, shield: 0, maxShield: 0, split: 0
+        });
+      }
+      tone(300, 0.14, 'triangle', 0.025, 600);
     }
     if (e.boss) { tone(120, 0.4, 'sawtooth', 0.05, 50); banner('BOSS DOWN', false, 1.4); }
   }
@@ -491,7 +584,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
 
   function fire(t, target) {
     const def = TOWERS[t.type], st = towerStat(t);
-    const tp = posAt(target.d);
+    const tp = posAt(target.d, target.lane);
     const a = cellXY(t.c, t.r);
     t.ang = Math.atan2(pxY(tp.y) - a.y, pxX(tp.x) - a.x);
     t.flash = 0.1;
@@ -501,12 +594,12 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       tone(880, 0.04, 'square', 0.012, 1100);
     } else if (def.mode === 'rail') {
       const list = G.enemies.filter(function (e) {
-        return Math.hypot(posAt(e.d).x - t.c - 0.5, (posAt(e.d).y - t.r - 0.5) * ch / cw) <= st.range;
+        return Math.hypot(posAt(e.d, e.lane).x - t.c - 0.5, (posAt(e.d, e.lane).y - t.r - 0.5) * ch / cw) <= st.range;
       }).sort(function (a, b) { return b.d - a.d; }).slice(0, st.pierce + 1);
       if (!list.length) list.push(target);
       list.forEach(function (e) {
         damage(e, st.dmg * (e === target ? 1 : 0.7));
-        const p = posAt(e.d);
+        const p = posAt(e.d, e.lane);
         G.shots.push({ kind: 'beam', x1: a.x, y1: a.y, x2: pxX(p.x), y2: pxY(p.y), color: '#ffffff', life: 0.22, max: 0.22, wide: true });
       });
       tone(220, 0.22, 'sawtooth', 0.03, 80);
@@ -515,7 +608,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       tone(300, 0.08, 'triangle', 0.02, 180);
     } else if (def.mode === 'slow') {
       G.enemies.forEach(function (e) {
-        if (Math.hypot(posAt(e.d).x - tp.x, posAt(e.d).y - tp.y) <= st.range) {
+        if (Math.hypot(posAt(e.d, e.lane).x - tp.x, posAt(e.d, e.lane).y - tp.y) <= st.range) {
           e.slowT = Math.max(e.slowT, st.dur);
           e.slowF = Math.min(e.slowF, 1 - st.slow);
           damage(e, st.dmg);
@@ -523,12 +616,36 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       });
       G.shots.push({ kind: 'ring', x: pxX(tp.x), y: pxY(tp.y), r: 8, maxR: st.range * cw, color: def.color, life: 0.35, max: 0.35 });
       tone(520, 0.16, 'sine', 0.015, 300);
+    } else if (def.mode === 'chain') {
+      // 연쇄 번개 — 가까운 적으로 튀며 피해가 줄어든다
+      const hitSet = new Set();
+      const points = [{ x: a.x, y: a.y }];
+      let cur = target;
+      let dmg = st.dmg;
+      for (let i = 0; i <= st.chains; i++) {
+        if (!cur) break;
+        hitSet.add(cur);
+        const p = posAt(cur.d, cur.lane);
+        points.push({ x: pxX(p.x), y: pxY(p.y) });
+        damage(cur, dmg);
+        dmg *= 0.78;
+        let next = null, nd = 2.0 * 2.0;
+        G.enemies.forEach(function (e) {
+          if (hitSet.has(e)) return;
+          const ep = posAt(e.d, e.lane);
+          const dd = (ep.x - p.x) * (ep.x - p.x) + (ep.y - p.y) * (ep.y - p.y);
+          if (dd < nd) { nd = dd; next = e; }
+        });
+        cur = next;
+      }
+      G.shots.push({ kind: 'chain', pts: points, color: def.color, life: 0.18, max: 0.18 });
+      tone(760, 0.12, 'sawtooth', 0.02, 1100);
     }
   }
 
   function explode(x, y, dmg, aoe) {
     G.enemies.slice().forEach(function (e) {
-      const p = posAt(e.d);
+      const p = posAt(e.d, e.lane);
       if (Math.hypot(pxX(p.x) - x, pxY(p.y) - y) <= aoe * cw) damage(e, dmg);
     });
     G.shots.push({ kind: 'ring', x: x, y: y, r: 6, maxR: aoe * cw * 1.2, color: '#ff9f1c', life: 0.4, max: 0.4 });
@@ -559,7 +676,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       e.hitT = Math.max(0, e.hitT - dt);
       if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowF = 1; }
       e.d += e.speed * (e.slowT > 0 ? e.slowF : 1) * dt;
-      if (e.d >= PATH_LEN) {
+      if (e.d >= pathLen(e.lane)) {
         G.enemies.splice(i, 1);
         G.lives = Math.max(0, G.lives - (e.boss ? 5 : 1));
         tone(110, 0.2, 'sawtooth', 0.04, 60);
@@ -576,7 +693,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
       const st = towerStat(t);
       let best = null, bestD = -1;
       G.enemies.forEach(function (e) {
-        const p = posAt(e.d);
+        const p = posAt(e.d, e.lane);
         const dx = (p.x - t.c - 0.5) * cw, dy = (p.y - t.r - 0.5) * ch;
         if (Math.hypot(dx, dy) <= st.range * cw && e.d > bestD) { best = e; bestD = e.d; }
       });
@@ -724,6 +841,14 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
         g.strokeStyle = s.color; g.lineWidth = s.wide ? 4 : 2;
         g.shadowColor = s.color; g.shadowBlur = 10;
         g.beginPath(); g.moveTo(s.x1, s.y1); g.lineTo(s.x2, s.y2); g.stroke();
+      } else if (s.kind === 'chain') {
+        g.strokeStyle = s.color; g.lineWidth = 2.4;
+        g.shadowColor = s.color; g.shadowBlur = 12;
+        g.beginPath();
+        s.pts.forEach(function (p, i) { if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x + rnd(-3, 3), p.y + rnd(-3, 3)); });
+        g.stroke();
+        g.fillStyle = '#fffbe0';
+        s.pts.forEach(function (p, i) { if (i > 0) { g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); } });
       } else if (s.kind === 'ring') {
         g.strokeStyle = s.color; g.lineWidth = 2.4;
         g.beginPath(); g.ellipse(s.x, s.y, s.r, s.r * ch / cw, 0, 0, 7); g.stroke();
@@ -756,20 +881,22 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     g.save();
     g.lineJoin = 'round'; g.lineCap = 'round';
     const u = Math.min(cw, ch);
-    const pts = PATH_PTS.map(function (p) { return { x: pxX(p.x), y: pxY(p.y) }; });
-    function poly(width, style, blur) {
-      g.beginPath();
-      pts.forEach(function (p, i) { if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); });
-      g.lineWidth = width; g.strokeStyle = style;
-      g.shadowColor = style; g.shadowBlur = blur || 0;
-      g.stroke();
-    }
-    poly(u * 0.78, 'rgba(20,40,70,.95)');
-    poly(u * 0.78, 'rgba(51,230,255,.14)', 12);
-    poly(u * 0.1, 'rgba(120,240,255,.4)');
-    g.setLineDash([u * 0.22, u * 0.3]);
-    poly(1.8, 'rgba(200,250,255,.45)');
-    g.setLineDash([]);
+    PATHS.forEach(function (P) {
+      const pts = P.pts.map(function (p) { return { x: pxX(p.x), y: pxY(p.y) }; });
+      function poly(width, style, blur) {
+        g.beginPath();
+        pts.forEach(function (p, i) { if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y); });
+        g.lineWidth = width; g.strokeStyle = style;
+        g.shadowColor = style; g.shadowBlur = blur || 0;
+        g.stroke();
+      }
+      poly(u * 0.78, 'rgba(20,40,70,.95)');
+      poly(u * 0.78, 'rgba(51,230,255,.14)', 12);
+      poly(u * 0.1, 'rgba(120,240,255,.4)');
+      g.setLineDash([u * 0.22, u * 0.3]);
+      poly(1.8, 'rgba(200,250,255,.45)');
+      g.setLineDash([]);
+    });
     g.restore();
   }
 
@@ -797,6 +924,12 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     } else if (t.type === 'splash') {
       g.beginPath(); g.arc(0, 0, size * 0.22, 0, 7); g.fill();
       g.fillRect(size * 0.12, -size * 0.07, size * 0.28, size * 0.14);
+    } else if (t.type === 'chain') {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; const r = size * 0.26; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill();
+      g.strokeStyle = '#fffbe0'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(size * 0.1, 0); g.lineTo(size * 0.3, -size * 0.1); g.lineTo(size * 0.34, size * 0.06); g.stroke();
     } else {
       g.fillRect(-size * 0.06, -size * 0.07, size * 0.55, size * 0.14);
       g.beginPath(); g.arc(0, 0, size * 0.13, 0, 7); g.fill();
@@ -810,7 +943,7 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
   }
 
   function drawEnemy(g, e) {
-    const p = posAt(e.d);
+    const p = posAt(e.d, e.lane);
     const x = pxX(p.x), y = pxY(p.y);
     const r = e.r * Math.min(cw, ch);
     g.save();
@@ -820,6 +953,22 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     if (e.type === 'runner') {
       g.rotate(p.ang);
       g.beginPath(); g.moveTo(r, 0); g.lineTo(-r * 0.7, -r * 0.7); g.lineTo(-r * 0.7, r * 0.7); g.closePath(); g.fill();
+    } else if (e.type === 'sprinter') {
+      g.rotate(p.ang);
+      g.beginPath(); g.moveTo(r * 1.3, 0); g.lineTo(-r * 0.5, -r * 0.5); g.lineTo(-r * 0.1, 0); g.lineTo(-r * 0.5, r * 0.5); g.closePath(); g.fill();
+    } else if (e.type === 'splitter') {
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(20,60,20,.7)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(-r * 0.7, 0); g.lineTo(r * 0.7, 0); g.stroke();
+      g.beginPath(); g.arc(0, 0, r * 0.45, 0, 7); g.stroke();
+    } else if (e.type === 'shield') {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill();
+      if (e.shield > 0) {
+        g.strokeStyle = 'rgba(126,232,255,' + (0.5 + 0.4 * Math.sin(G.time * 6)) + ')'; g.lineWidth = 2;
+        g.beginPath(); g.arc(0, 0, r * 1.35, 0, 7); g.stroke();
+      }
     } else if (e.type === 'tank') {
       g.fillRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
       g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.strokeRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6);
@@ -838,6 +987,10 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     g.fillStyle = e.boss ? '#ff3d9a' : '#6dffb0';
     g.fillRect(bx, by, bw * clamp(e.hp / e.max, 0, 1), bh);
     if (e.slowT > 0) { g.fillStyle = 'rgba(160,108,255,.85)'; g.fillRect(bx, by - 2, bw * clamp(e.slowT / 2, 0, 1), 1.4); }
+    if (e.shield > 0 && e.maxShield) {
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(bx, by - 3.6, bw, 2);
+      g.fillStyle = '#7ee8ff'; g.fillRect(bx, by - 3.6, bw * clamp(e.shield / e.maxShield, 0, 1), 2);
+    }
     if (e.boss) {
       g.font = '700 8px ui-monospace,monospace'; g.textAlign = 'center';
       g.fillStyle = '#ffd6e6'; g.fillText('BOSS', x, by - 3);
@@ -917,6 +1070,33 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
     if (G.started) { G.paused = !G.paused; banner(G.paused ? 'PAUSED' : 'RESUME', false, 1.2); }
   });
 
+  /* ── 음소거 ────────────────────────────────────────── */
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem('na_muted', muted ? '1' : '0'); } catch (e) {}
+    const b = document.getElementById('muteBtn');
+    if (b) { b.classList.toggle('off', muted); b.textContent = muted ? '♪̸' : '♪'; }
+    if (!muted) tone(600, 0.06, 'triangle', 0.02, 820);
+  }
+  (function () {
+    const top = document.querySelector('.top');
+    if (!top) return;
+    const b = document.createElement('button');
+    b.id = 'muteBtn';
+    b.className = 'menubtn';
+    b.title = '음소거 (M)';
+    b.textContent = muted ? '♪̸' : '♪';
+    b.style.marginRight = '6px';
+    b.style.fontSize = '13px';
+    if (muted) b.classList.add('off');
+    b.addEventListener('click', function (e) { e.preventDefault(); toggleMute(); });
+    top.insertBefore(b, top.querySelector('#menuBtn'));
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMute(); }
+    });
+  })();
+
   /* ── 루프 ───────────────────────────────────────────── */
   let lastT = 0;
   function tick(t) {
@@ -931,9 +1111,29 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
   /* ── 타이틀 타워 목록 ───────────────────────────────── */
   $('#twGrid').innerHTML = Object.keys(TOWERS).map(function (k) {
     const t = TOWERS[k];
-    return '<div class="twi"><i>' + (k === 'laser' ? '▲' : k === 'slow' ? '❄' : k === 'splash' ? '✹' : '⌁') + '</i>' +
+    return '<div class="twi"><i>' + (k === 'laser' ? '▲' : k === 'slow' ? '❄' : k === 'splash' ? '✹' : k === 'chain' ? '⚡' : '⌁') + '</i>' +
       '<div><b>' + t.name + ' · ' + t.cost + 'G</b><span>' + t.desc + '</span></div></div>';
   }).join('');
+
+  /* ── 맵 선택 ────────────────────────────────────────── */
+  function renderMaps() {
+    const el = $('#mapList');
+    if (!el) return;
+    el.innerHTML = Object.keys(MAPS).map(function (k) {
+      const m = MAPS[k];
+      return '<button class="mcard' + (k === MAPID ? ' on' : '') + '" data-map="' + k + '">' +
+        '<b>' + m.name + '</b><span>' + m.tag + '</span><i>' + m.desc + '</i></button>';
+    }).join('');
+    el.querySelectorAll('[data-map]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        buildMap(b.getAttribute('data-map'));
+        tone(620, 0.05, 'square', 0.02, 860);
+        renderMaps();
+        draw();
+      });
+    });
+  }
+  renderMaps();
 
   /* ── 검증 훅 ────────────────────────────────────────── */
   window.TD = {
@@ -963,7 +1163,13 @@ h1 em{display:block;font-style:normal;color:var(--pink);font-size:.42em;letter-s
         };
       },
       towerInfo: function (i) { return G.towers[i] ? towerStat(G.towers[i]) : null; },
-      pathCells: function () { return PATH.map(function (p) { return p.c + ',' + p.r; }); },
+      pathCells: function () { return Object.keys(PATH_SET); },
+      map: function (id) { buildMap(id); renderMaps(); draw(); return MAPID; },
+      maps: function () { return Object.keys(MAPS); },
+      lanes: function () { return PATHS.length; },
+      enemiesAll: function () { return Object.keys(ENEMIES); },
+      towersAll: function () { return Object.keys(TOWERS); },
+      enemyState: function () { return G.enemies.map(function (e) { return { type: e.type, hp: Math.round(e.hp), shield: e.shield, d: +e.d.toFixed(2), lane: e.lane }; }); },
       grid: function () { return { cw: cw, ch: ch, ox: ox, oy: oy, cols: COLS, rows: ROWS }; }
     }
   };

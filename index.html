@@ -160,29 +160,30 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'overclock', glyph: '◉', c: '#33e6ff', c2: '#ff3d9a',
       title: 'OVERCLOCK SURVIVOR', sub: 'NEON SURVIVOR · EXTENDED',
-      state: '확장판', genre: '뱀서라이크 · 생존',
-      desc: '네온 도시와 심층 격자, 두 스테이지에서 버텨라. 무기 7종과 진화 7종, 보스 4종. 새 레일 캐논과 지뢰밭이 추가됐다.',
+      state: 'v2.0', genre: '뱀서라이크 · 생존',
+      desc: '기체 3종(밸런스·속공·중장갑)과 세 스테이지. 무기 9종과 진화 9종, 보스 6종. 노바 버스트와 나노 스웜이 추가됐다.',
       ctrl: 'WASD · 드래그 이동 / SPACE 대시',
       path: 'overclock.html',
       rec: function () {
-        const city = read('ns_best'), grid = read('ns_best_grid');
+        const city = read('ns_best'), grid = read('ns_best_grid'), abyss = read('ns_best_abyss');
         const parts = [];
         if (city && city.time) parts.push('CITY ' + fmtTime(city.time));
         if (grid && grid.time) parts.push('GRID ' + fmtTime(grid.time));
-        const clear = (city && city.win) || (grid && grid.win);
+        if (abyss && abyss.time) parts.push('ABYSS ' + fmtTime(abyss.time));
+        const clear = (city && city.win) || (grid && grid.win) || (abyss && abyss.win);
         if (!parts.length) return '기록 없음';
         return parts.join(' · ') + (clear ? ' · CLEAR' : '');
       },
       badges: function () {
-        const grid = read('ns_best_grid');
-        return grid && grid.win ? 'GRID CLEAR' : '';
+        const abyss = read('ns_best_abyss');
+        return abyss && abyss.win ? 'ALL CLEAR' : '';
       }
     },
     {
       id: 'bullet', glyph: '✦', c: '#ff3d9a', c2: '#ffd166',
       title: 'NEON BULLET STORM', sub: 'BULLET HELL · BOSS RUSH',
-      state: '신규', genre: '탄막 슈팅',
-      desc: '다섯 보스가 차례로 내려온다. 작은 판정점으로 탄막을 비집고, 폭탄과 오버드라이브로 길을 열어라.',
+      state: 'v2.0', genre: '탄막 슈팅',
+      desc: '다섯 보스가 차례로 내려온다. 기체 3종(밸런스·확산·집중 레이저)을 골라, 스치는 그레이즈로 점수 배율을 쌓고 S~C 랭크를 노려라.',
       ctrl: 'WASD·드래그 / SPACE 폭탄 / SHIFT OD',
       path: 'bullet.html',
       rec: function () {
@@ -198,8 +199,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'deck', glyph: '♜', c: '#9d7bff', c2: '#33e6ff',
       title: 'VOID ARCHIVE', sub: '공백 기록 · DECKBUILDER',
-      state: '신규', genre: '턴제 덱빌딩 카드 RPG',
-      desc: '카드를 모아 삼층의 기록관을 내려가라. 적의 의도를 읽고 에너지 3 안에서 한 턴을 설계하라. 카드 22종 · 유물 10종 · 보스 3종.',
+      state: 'v2.0', genre: '턴제 덱빌딩 카드 RPG',
+      desc: '카드를 모아 네 층의 기록관을 내려가라. 카드 33종 · 유물 15종 · 보스 4종, 상점과 기록 조각 이벤트까지.',
       ctrl: '카드 클릭/탭 · 턴 종료',
       path: 'deck.html',
       rec: function () {
@@ -215,8 +216,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'sheol', glyph: '◈', c: '#ff5c7a', c2: '#8b5cff',
       title: 'SHEOL // 심연 기록', sub: 'TURN-BASED ROGUELIKE',
-      state: '수록', genre: '턴제 로그라이크',
-      desc: '자작 환상체 도감으로 만든 B1F~B6F. 유물 25종과 보스 2종, 매번 달라지는 심연의 지도.',
+      state: 'v2.0', genre: '턴제 로그라이크',
+      desc: 'B1F~B8F 심층까지. 유물 30종·소모품 9종·보스 4종, 기록 조각 인카운터와 매번 달라지는 심연의 지도.',
       ctrl: '방향키 · 탭 이동 / 공격',
       path: 'sheol.html',
       rec: function () {
@@ -229,9 +230,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'parry', glyph: '⚔', c: '#ff3d5a', c2: '#4ff0ff',
       title: 'PARRY BLADE', sub: 'BOSS PARRY ACTION',
-      state: '신규', genre: '보스 패링 액션',
-      desc: '붉은 예고 링이 닫히는 순간 받아쳐라. 체간을 무너뜨리면 일섬이 열린다. 보스 4종.',
-      ctrl: 'SPACE 패링 / SHIFT 회피 / Z 공격',
+      state: 'v2.0', genre: '보스 패링 액션',
+      desc: '붉은 예고 링이 닫히는 순간 받아쳐라. 연속 패링 배율과 필살 반격, 보스 6종.',
+      ctrl: 'SPACE 패링 / SHIFT 회피 / Z 공격 / F 필살',
       path: 'parry.html',
       rec: function () {
         const p = read('pb_best');
@@ -240,14 +241,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
       },
       badges: function () {
         const p = read('pb_best');
-        return p && p.cleared >= 4 ? 'ALL CLEAR' : '';
+        return p && p.cleared >= 6 ? 'ALL CLEAR' : '';
       }
     },
     {
       id: 'tower', glyph: '⌂', c: '#33e6ff', c2: '#6dffb0',
       title: 'NEON AEGIS', sub: 'GRID TOWER DEFENSE',
-      state: '신규', genre: '타워 디펜스',
-      desc: '경로를 따라 몰려오는 침식체를 막아라. 포탑 4종과 업그레이드, 15웨이브 이후 무한.',
+      state: 'v2.0', genre: '타워 디펜스',
+      desc: '맵 프리셋 3종(직선·이중 경로·나선), 포탑 5종과 실드·고속·분열체. 15웨이브 이후 무한.',
       ctrl: '빈 칸 탭 배치 / 포탑 탭 강화',
       path: 'tower.html',
       rec: function () {
@@ -263,8 +264,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'blocks', glyph: '▦', c: '#b06cff', c2: '#33e6ff',
       title: 'NEON BLOCKS', sub: '7-BAG BLOCK PUZZLE',
-      state: '신규', genre: '블록 퍼즐',
-      desc: '7-bag, 홀드, 고스트, T-스핀과 백투백. 한 줄을 남겨두고 기다리는 그 순간까지.',
+      state: 'v2.0', genre: '블록 퍼즐',
+      desc: '마라톤·40줄 타임어택·2분 울트라 3모드. 7-bag, 홀드, 고스트, T-스핀과 백투백, 라인 클리어 파티클.',
       ctrl: '←→ 이동 / ↑ 회전 / SPACE 드롭',
       path: 'blocks.html',
       rec: function () {
@@ -272,13 +273,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
         if (!b || !b.score) return '기록 없음';
         return num(b.score) + ' pts · L' + (b.level || 1) + ' · ' + (b.lines || 0) + ' LINE';
       },
-      badges: function () { return ''; }
+      badges: function () {
+        const s40 = read('nb_best_40');
+        return s40 ? 'SPRINT CLEAR' : '';
+      }
     },
     {
       id: 'idle', glyph: '⚡', c: '#ffd166', c2: '#ff9f1c',
       title: 'HYPER IDLE', sub: 'IDLE CLICKER RPG',
-      state: '신규', genre: '방치형 클리커',
-      desc: '때리고, 고용하고, 증폭하라. 10웨이브 보스와 5스테이지 거대 보스, 환생 코어.',
+      state: 'v2.0', genre: '방치형 클리커',
+      desc: '영웅·궁수·드론·연금 슬롯 24칸, 보스 장비 드롭, 환생 스킬 트리. 10웨이브 보스와 5스테이지 거대 보스.',
       ctrl: '탭/SPACE 타격 · 1~4 스킬',
       path: 'idle.html',
       rec: function () {
@@ -294,19 +298,21 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
     {
       id: 'darwin', glyph: '✧', c: '#ffd166', c2: '#a06cff',
       title: '《다윈의 대죄》', sub: 'WEB TRPG · 지옥을 걷다',
-      state: '신규', genre: '인터랙티브 TRPG',
-      desc: '엘프 나리로 지옥을 걷는다. 2d6 판정, 전투와 거래, 일곱 마신의 힘, 그리고 봉인된 문.',
+      state: 'v2.0', genre: '인터랙티브 TRPG',
+      desc: '엘프 나리로 지옥을 걷는다. 일곱 마신의 루트와 장비 6종, 네 가지 엔딩을 모으는 도감까지.',
       ctrl: '선택지 탭 / 주사위 판정',
       path: 'darwin.html',
       rec: function () {
         const s = read('dw_save_v1');
         if (!s || !s.p) return '기록 없음';
         const p = s.p;
-        return (p.powers ? p.powers.length : 0) + ' / 7 마신 · ' + (p.zone || 'F22') + (p.flags && p.flags.ending ? ' · END' : '');
+        const end = p.flags && p.flags.ending ? ' · END' : '';
+        return (p.powers ? p.powers.length : 0) + ' / 7 마신 · ' + (p.zone || 'F22') + end;
       },
       badges: function () {
-        const s = read('dw_save_v1');
-        return s && s.p && s.p.flags && s.p.flags.ending ? 'TRUE END' : '';
+        const ends = read('dw_endings');
+        if (Array.isArray(ends) && ends.length) return 'ENDING ' + ends.length + '/4';
+        return '';
       }
     }
   ];
@@ -366,7 +372,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hi
       '<div class="stats"><div><b>9</b>GAMES</div><div><b>∞</b>RETRY</div><div><b>LOCAL</b>RECORDS</div><div><b>60</b>FPS</div></div>' +
       '</section>' +
       '<section class="grid">' + cards + '</section>' +
-      '<div class="foot">HAMIN ARCADE v2.0 · 2026 · 키보드 <b>1–9</b>로 바로 시작<br>기록은 이 브라우저에만 저장됩니다</div>';
+      '<div class="foot">HAMIN ARCADE v3.0 · 2026 · 9종 대규모 업데이트 · 키보드 <b>1–9</b>로 바로 시작<br>기록은 이 브라우저에만 저장됩니다</div>';
     main.appendChild(wrap);
     renderNav(null);
     home.classList.add('hide');

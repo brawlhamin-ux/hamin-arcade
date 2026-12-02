@@ -679,6 +679,46 @@ body.touch .dashbtn { opacity: 1; }
   .stagecard .sd { font-size: 9px; }
 }
 
+/* ── 파일럿 선택 (v2.0) ───────────────────────────── */
+.pilots {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 14px auto 0;
+  width: min(620px, 100%);
+}
+.pcard {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  text-align: left;
+  color: #cfe6f2;
+  background: linear-gradient(160deg, rgba(12, 18, 36, 0.9), rgba(5, 8, 18, 0.94));
+  border: 1px solid rgba(110, 150, 190, 0.24);
+  border-top: 2px solid var(--c, #33e6ff);
+  border-radius: 9px;
+  cursor: pointer;
+  font-family: var(--mono);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.pcard:hover { transform: translateY(-2px); border-color: rgba(160, 240, 255, 0.55); }
+.pcard.on {
+  border-color: var(--c, #33e6ff);
+  box-shadow: 0 0 0 1px var(--c, #33e6ff), 0 0 18px rgba(51, 230, 255, 0.22);
+}
+.pcard .pn { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; color: var(--c, #f2ffff); }
+.pcard .pt { font-size: 8.5px; letter-spacing: 0.16em; color: #7f98a9; }
+.pcard .pd { font-size: 9px; line-height: 1.4; color: #8fa9b9; word-break: keep-all; }
+@media (max-width: 520px) {
+  .pilots { gap: 6px; margin-top: 10px; }
+  .pcard { padding: 7px 8px; }
+  .pcard .pd { font-size: 8px; }
+}
+
 </style>
 </head>
 <body>
@@ -752,6 +792,32 @@ body.touch .dashbtn { opacity: 1; }
     dmgScale: 0.0022,    // 초당 공격력 배율 증가
     maxTime: 900
   };
+
+  /* ── 기체(파일럿) ──────────────────────────────────── */
+  NS.PILOTS = {
+    vector: {
+      id: 'vector', name: 'VECTOR', tag: '밸런스', color: '#33e6ff',
+      hp: 100, speed: 1, dmg: 1, atkSpeed: 1, armor: 0, crit: 0,
+      start: 'pulse',
+      desc: '표준 전투 회로. 모든 수치가 균형 잡힌 기본 기체.',
+      perk: '펄스 캐논 지급 · 대시 쿨다운 표준 · 체력 100'
+    },
+    hex: {
+      id: 'hex', name: 'HEX', tag: '속공', color: '#ff3d9a',
+      hp: 80, speed: 1.12, dmg: 0.94, atkSpeed: 1.18, armor: 0, crit: 0.04,
+      start: 'chain',
+      desc: '과열된 연산 코어. 얇은 대신 손이 매우 빠르다.',
+      perk: '체인 라이트닝 지급 · 공격 속도 +18% · 이동 +12% · 체력 80'
+    },
+    bulwark: {
+      id: 'bulwark', name: 'BULWARK', tag: '중장갑', color: '#ffd166',
+      hp: 145, speed: 0.88, dmg: 1.10, atkSpeed: 0.92, armor: 2, crit: 0,
+      start: 'mines',
+      desc: '장갑 프레임. 느리지만 단단하고 한 방이 무겁다.',
+      perk: '플라즈마 지뢰 지급 · 체력 145 · 방어 2 · 피해 +10% · 이동 -12%'
+    }
+  };
+  NS.PILOT_ORDER = ['vector', 'hex', 'bulwark'];
 
   /* ── 무기 ───────────────────────────────────────────── */
   NS.WEAPONS = {
@@ -859,10 +925,40 @@ body.touch .dashbtn { opacity: 1; }
         name: '특이점 지뢰밭', icon: '☢', desc: '거대 지뢰 · 폭발 후 중력장 생성',
         dmg: 150, cd: 1.05, radius: 165, count: 4, arm: 0.25, field: 1.3
       }
+    },
+    nova: {
+      id: 'nova', name: '노바 버스트', icon: '✺', color: '#7cffe0', max: 5,
+      desc: '사방으로 전격 파편을 흩뿌리는 충격파',
+      lv: [
+        { dmg: 24, cd: 2.80, bolts: 8, speed: 400 },
+        { dmg: 31, cd: 2.55, bolts: 10, speed: 425 },
+        { dmg: 40, cd: 2.30, bolts: 12, speed: 450 },
+        { dmg: 51, cd: 2.05, bolts: 14, speed: 480 },
+        { dmg: 64, cd: 1.80, bolts: 16, speed: 510 }
+      ],
+      evo: {
+        name: '초신성', icon: '❋', desc: '24방향 파편 + 충격파 폭발 + 감전',
+        dmg: 88, cd: 1.25, bolts: 24, speed: 560, pierce: 2, slow: 0.7, blast: 150
+      }
+    },
+    swarm: {
+      id: 'swarm', name: '나노 스웜', icon: '⁂', color: '#7ce7ff', max: 5,
+      desc: '주위를 도는 드론이 적을 자동 추격 사격',
+      lv: [
+        { dmg: 9, cd: 0.90, count: 2, speed: 520, radius: 56 },
+        { dmg: 12, cd: 0.80, count: 2, speed: 550, radius: 62 },
+        { dmg: 15, cd: 0.70, count: 3, speed: 580, radius: 68 },
+        { dmg: 19, cd: 0.60, count: 3, speed: 610, radius: 74 },
+        { dmg: 24, cd: 0.50, count: 4, speed: 640, radius: 80 }
+      ],
+      evo: {
+        name: '스웜 마더', icon: '✹', desc: '6기 드론 · 연사 · 폭발 탄두',
+        dmg: 34, cd: 0.22, count: 6, speed: 700, radius: 92, aoe: 42
+      }
     }
   };
 
-  NS.WEAPON_ORDER = ['pulse', 'blades', 'chain', 'gravity', 'missile', 'rail', 'mines'];
+  NS.WEAPON_ORDER = ['pulse', 'blades', 'chain', 'gravity', 'missile', 'rail', 'mines', 'nova', 'swarm'];
 
   /* ── 패시브 ─────────────────────────────────────────── */
   NS.PASSIVES = {
@@ -902,6 +998,14 @@ body.touch .dashbtn { opacity: 1; }
     boss3: {
       key: 'boss3', name: 'NULL SOVEREIGN', hp: 7600, speed: 50, dmg: 30,
       r: 54, xp: 160, color: '#ffb347', x: 0, y: 0
+    },
+    boss1c: {
+      key: 'boss1c', name: 'GLITCH APOSTLE', hp: 4200, speed: 66, dmg: 26,
+      r: 42, xp: 80, color: '#8a7dff', x: 0, y: 0
+    },
+    boss4: {
+      key: 'boss4', name: 'ABYSS CHOIR', hp: 9800, speed: 46, dmg: 34,
+      r: 58, xp: 220, color: '#5ce0ff', x: 0, y: 0
     }
   };
 
@@ -956,10 +1060,34 @@ body.touch .dashbtn { opacity: 1; }
     }
   };
 
+  /* ── 스테이지 3 ─────────────────────────────────────── */
+  NS.STAGES.abyss = {
+    id: 'abyss', name: 'HOLLOW ABYSS', tag: '공허 심연 · 최종 과부하', finalBoss: 'boss4',
+    desc: '회로도 기록되지 않은 공허. ABYSS CHOIR의 노래가 들리면 이미 늦었다.',
+    hpMul: 1.42, dmgMul: 1.28, rateMul: 1.22,
+    palette: {
+      grid: 'rgba(120, 140, 255, 0.048)', major: 'rgba(92, 224, 255, 0.09)',
+      border: 'rgba(138, 125, 255, 0.45)', glow: 'rgba(92,224,255,0.8)',
+      bg: ['#050416', '#080a22', '#0b0418'],
+      decor: ['rgba(138,125,255,0.07)', 'rgba(92,224,255,0.06)', 'rgba(255,61,154,0.045)']
+    },
+    phases: [
+      { at: 0, name: 'ABYSS 01', sub: '공허의 문 — 그림자 편대', w: { drone: 8, rusher: 4 }, rate: 1.45, batch: [2, 3] },
+      { at: 25, name: 'ABYSS 02', sub: '메아리 러셔', w: { drone: 5, rusher: 9, shooter: 2 }, rate: 1.25, batch: [2, 4] },
+      { at: 50, name: 'ABYSS 03', sub: '공허 슈터', w: { drone: 4, rusher: 6, shooter: 5 }, rate: 1.15, batch: [2, 4] },
+      { at: 75, name: 'ABYSS 04', sub: '심연 중장갑', w: { drone: 4, rusher: 6, shooter: 5, tank: 4 }, rate: 1.10, batch: [3, 4] },
+      { at: 100, name: 'WARNING', sub: 'GLITCH APOSTLE 접근', boss: 'boss1c', rate: 2.10, batch: [1, 1] },
+      { at: 132, name: 'ABYSS 05', sub: '균열한 성가', w: { drone: 6, rusher: 8, shooter: 6, tank: 4 }, rate: 1.02, batch: [3, 4] },
+      { at: 165, name: 'ABYSS 06', sub: '무너지는 기록', w: { drone: 7, rusher: 10, shooter: 6, tank: 5 }, rate: 0.94, batch: [3, 5] },
+      { at: 198, name: 'ABYSS 07', sub: '최후의 성가', w: { drone: 8, rusher: 11, shooter: 7, tank: 6 }, rate: 0.86, batch: [3, 5] },
+      { at: 230, name: 'FINAL', sub: 'ABYSS CHOIR 강림', boss: 'boss4', rate: 2.50, batch: [1, 1] }
+    ]
+  };
+
   /* ── 문구 ───────────────────────────────────────────── */
   NS.TEXT = {
     title: 'OVERCLOCK SURVIVOR',
-    subtitle: '두 개의 격자, 하나의 회로. 끝까지 버텨라.',
+    subtitle: '세 개의 격자, 세 개의 기체. 끝까지 버텨라.',
     controls: [
       '이동 — WASD / 방향키 (모바일: 화면 드래그)',
       '대시 — SPACE / 우측 DASH 버튼',
@@ -1680,6 +1808,7 @@ body.touch .dashbtn { opacity: 1; }
     player(ctx, g) {
       const p = g.player;
       const t = g.time;
+      const pc = (g.pilot && g.pilot.color) || '#33e6ff';
       // 바닥 발광
       const gg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 52);
       gg.addColorStop(0, 'rgba(51,230,255,0.20)');
@@ -1714,9 +1843,9 @@ body.touch .dashbtn { opacity: 1; }
       ctx.shadowColor = p.dashTime > 0 ? '#ffffff' : '#33e6ff';
       ctx.shadowBlur = 18;
       const grad = ctx.createLinearGradient(-p.r, 0, p.r * 1.4, 0);
-      grad.addColorStop(0, '#0b3a4a');
-      grad.addColorStop(0.55, '#2ee6ff');
-      grad.addColorStop(1, '#e9ffff');
+      grad.addColorStop(0, 'rgba(8,26,40,1)');
+      grad.addColorStop(0.55, pc);
+      grad.addColorStop(1, '#ffffff');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(p.r * 1.45, 0);
@@ -1737,8 +1866,7 @@ body.touch .dashbtn { opacity: 1; }
       ctx.globalAlpha = 1;
     },
 
-    blades(ctx, g) {
-      for (let i = 0; i < g.bladeViz.length; i++) {
+    blades(ctx, g) {      for (let i = 0; i < g.bladeViz.length; i++) {
         const b = g.bladeViz[i];
         ctx.save();
         ctx.translate(b.x, b.y);
@@ -1757,6 +1885,36 @@ body.touch .dashbtn { opacity: 1; }
         ctx.moveTo(-b.len * 0.35, 0);
         ctx.lineTo(b.len * 0.4, 0);
         ctx.stroke();
+        ctx.restore();
+      }
+    },
+
+    swarm(ctx, g) {
+      const list = g.swarmViz;
+      if (!list || !list.length) return;
+      const t = g.time;
+      for (let i = 0; i < list.length; i++) {
+        const d = list[i];
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.rotate(t * 4 + i);
+        ctx.shadowColor = d.color;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = 'rgba(8,20,32,0.9)';
+        ctx.strokeStyle = d.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(d.r, 0);
+        ctx.lineTo(0, d.r * 0.8);
+        ctx.lineTo(-d.r * 0.7, 0);
+        ctx.lineTo(0, -d.r * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.r * 0.28, 0, TAU);
+        ctx.fill();
         ctx.restore();
       }
     },
@@ -1985,6 +2143,7 @@ body.touch .dashbtn { opacity: 1; }
         const g = self.game;
         if (act === 'start' || act === 'restart') { g.startRun(t.getAttribute('data-stage') || g.stageId); }
         else if (act === 'stage') { g.selectStage(t.getAttribute('data-stage')); }
+        else if (act === 'pilot') { g.selectPilot(t.getAttribute('data-pilot')); }
         else if (act === 'resume') { g.resume(); }
         else if (act === 'pause') { g.togglePause(); }
         else if (act === 'mute') { g.toggleMute(); self.refreshMute(); }
@@ -2113,11 +2272,23 @@ body.touch .dashbtn { opacity: 1; }
           '<span class="sb">' + badge + '</span>' +
           '</button>';
       }
+      const pid = g.pilotId || 'vector';
+      let pilotHtml = '';
+      for (let i = 0; i < NS.PILOT_ORDER.length; i++) {
+        const id = NS.PILOT_ORDER[i];
+        const pl = NS.PILOTS[id];
+        pilotHtml += '<button class="pcard' + (id === pid ? ' on' : '') + '" data-act="pilot" data-pilot="' + id + '" style="--c:' + pl.color + '">' +
+          '<span class="pn">' + esc(pl.name) + '</span>' +
+          '<span class="pt">' + esc(pl.tag) + '</span>' +
+          '<span class="pd">' + esc(pl.perk) + '</span>' +
+          '</button>';
+      }
       this.overlay.className = 'overlay show';
       this.overlay.innerHTML =
         '<div class="screen title">' +
         '<div class="logo"><span class="l1">OVERCLOCK</span><span class="l2">SURVIVOR</span></div>' +
         '<p class="tag">' + esc(st.desc) + '</p>' +
+        '<div class="pilots">' + pilotHtml + '</div>' +
         '<div class="stages">' + stageHtml + '</div>' +
         '<button class="cta" data-act="start" data-stage="' + sid + '">SYSTEM START</button>' +
         '<div class="keys">' +
@@ -2126,7 +2297,7 @@ body.touch .dashbtn { opacity: 1; }
         '<span><b>일시정지</b> ESC · P &nbsp; <b>음소거</b> M</span>' +
         '</div>' +
         '<div class="best">' + esc(bestTxt) + '</div>' +
-        '<div class="ver">v1.1 · 무기 7종 + 오버클럭 진화 7종 · 스테이지 2종 · 보스 4종</div>' +
+        '<div class="ver">v2.0 · 기체 3종 · 무기 9종 + 오버클럭 진화 9종 · 스테이지 3종 · 보스 6종</div>' +
         '</div>';
     }
 
@@ -2194,6 +2365,7 @@ body.touch .dashbtn { opacity: 1; }
       const stName = (g.stage || NS.STAGES.city).name;
       const sub = victory ? (g.stage || NS.STAGES.city).name + '의 최종 보스가 침묵했다. 격자가 안정을 되찾는다.' : '회로가 타버렸다. 다시 연결하라.';
       const stats = [
+        ['기체', (g.pilot || NS.PILOTS.vector).name + ' · ' + (g.pilot || NS.PILOTS.vector).tag],
         ['스테이지', stName],
         ['생존 시간', fmt(t)],
         ['처치', g.kills + ' KILL'],
@@ -2265,6 +2437,8 @@ body.touch .dashbtn { opacity: 1; }
       this.audio = new NS.GameAudio();
       this.stageId = 'city';
       this.stage = NS.STAGES[this.stageId];
+      this.pilotId = this.loadPilot();
+      this.pilot = NS.PILOTS[this.pilotId] || NS.PILOTS.vector;
       this.best = this.loadBest(this.stageId);
       this.ui = new NS.UI(this);
       this.input = new NS.GameInput(this);
@@ -2289,7 +2463,25 @@ body.touch .dashbtn { opacity: 1; }
 
     /* ── setup ───────────────────────────────────────── */
     bestKey(stageId) {
-      return stageId === 'grid' ? 'ns_best_grid' : 'ns_best';
+      if (stageId === 'grid') return 'ns_best_grid';
+      if (stageId === 'abyss') return 'ns_best_abyss';
+      return 'ns_best';
+    }
+
+    loadPilot() {
+      try {
+        const id = localStorage.getItem('ns_pilot');
+        if (id && NS.PILOTS[id]) return id;
+      } catch (e) {}
+      return 'vector';
+    }
+
+    selectPilot(id) {
+      if (!NS.PILOTS[id]) return;
+      this.pilotId = id;
+      this.pilot = NS.PILOTS[id];
+      try { localStorage.setItem('ns_pilot', id); } catch (e) {}
+      this.ui.showTitle();
     }
 
     loadBest(stageId) {
@@ -2317,8 +2509,11 @@ body.touch .dashbtn { opacity: 1; }
     }
 
     reset() {
+      const pilot = NS.PILOTS[this.pilotId] || NS.PILOTS.vector;
+      this.pilot = pilot;
+      const hp = pilot.hp;
       const p = {
-        x: C.worldW / 2, y: C.worldH / 2, hp: C.playerHp, maxHp: C.playerHp,
+        x: C.worldW / 2, y: C.worldH / 2, hp: hp, maxHp: hp,
         r: C.playerR, face: 0, invuln: 0, dashTime: 0, dashCd: 0, dashCdMax: C.dashCd,
         dashDir: { x: 1, y: 0 }, trail: [], magnetR: C.magnetR
       };
@@ -2333,8 +2528,17 @@ body.touch .dashbtn { opacity: 1; }
       this.popups = [];
       this.fields = [];
       this.bladeViz = [];
+      this.swarmViz = [];
+      this.drones = [];
       this.passives = {};
-      this.stats = { dmg: 1, atkSpeed: 1, moveSpeed: C.playerSpeed, magnet: C.magnetR, armor: 0, crit: 0, xp: 1 };
+      this.stats = {
+        dmg: pilot.dmg, atkSpeed: pilot.atkSpeed, moveSpeed: C.playerSpeed * pilot.speed,
+        magnet: C.magnetR, armor: pilot.armor, crit: pilot.crit, xp: 1
+      };
+      this.hitStop = 0;
+      this.levelFlash = 0;
+      this.hitCombo = 0;
+      this.hitComboT = 0;
       this.time = 0;
       this.kills = 0;
       this.level = 1;
@@ -2410,7 +2614,7 @@ body.touch .dashbtn { opacity: 1; }
       this.ui.hideOverlay();
       this.ui.setHudVisible(true);
       this.ui.refreshMute();
-      this.addWeapon('pulse');
+      this.addWeapon((this.pilot && this.pilot.start) || 'pulse');
       this.spawnT = 1.1;
       this.cam.x = this.player.x;
       this.cam.y = this.player.y;
@@ -2481,6 +2685,16 @@ body.touch .dashbtn { opacity: 1; }
 
     update(dt) {
       this.time += dt;
+      if (this.hitStop > 0) {
+        // 타격 정지(hitstop): 짧게 화면을 멈춰 타격감을 준다. 시간 자체는 계속 흐른다.
+        this.hitStop = Math.max(0, this.hitStop - dt);
+        this.shake = Math.max(0, this.shake - dt * 10);
+        this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2);
+        this.levelFlash = Math.max(0, this.levelFlash - dt * 2.6);
+        this.ui.update();
+        return;
+      }
+      this.levelFlash = Math.max(0, this.levelFlash - dt * 2.6);
       this.updatePhase();
       this.updatePlayer(dt);
       this.updateWeapons(dt);
@@ -2676,6 +2890,12 @@ body.touch .dashbtn { opacity: 1; }
     /* ── weapons ─────────────────────────────────────── */
     addWeapon(id) {
       const d = NS.WEAPONS[id];
+      if (!d) return;
+      const owned = this.getWeapon(id);
+      if (owned) {
+        if (!owned.evo) owned.level = Math.min(d.max, owned.level + 1);
+        return;
+      }
       this.weapons.push({ id: id, level: 1, t: 0.25, evo: false, ang: Math.random() * TAU });
     }
 
@@ -2686,12 +2906,17 @@ body.touch .dashbtn { opacity: 1; }
 
     updateWeapons(dt) {
       this.bladeViz.length = 0;
+      this.swarmViz.length = 0;
       for (let i = 0; i < this.weapons.length; i++) {
         const w = this.weapons[i];
         const d = NS.WEAPONS[w.id];
         const s = w.evo ? d.evo : d.lv[w.level - 1];
         if (w.id === 'blades') {
           this.updateBlades(w, d, s, dt);
+          continue;
+        }
+        if (w.id === 'swarm') {
+          this.updateSwarm(w, d, s, dt);
           continue;
         }
         w.t -= dt * this.stats.atkSpeed;
@@ -2702,7 +2927,60 @@ body.touch .dashbtn { opacity: 1; }
         else if (w.id === 'missile') this.fireMissiles(w, s);
         else if (w.id === 'rail') this.fireRail(w, s);
         else if (w.id === 'mines') this.fireMines(w, s);
+        else if (w.id === 'nova') this.fireNova(w, s);
       }
+    }
+
+    /* 노바 버스트 — 사방으로 전격 파편 */
+    fireNova(w, s) {
+      const p = this.player;
+      const n = s.bolts;
+      const off = Math.random() * TAU;
+      for (let i = 0; i < n; i++) {
+        const a = off + (i / n) * TAU;
+        this.bullets.push({
+          kind: 'nova', x: p.x + Math.cos(a) * (p.r + 4), y: p.y + Math.sin(a) * (p.r + 4),
+          vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed,
+          r: w.evo ? 8 : 6, dmg: s.dmg * this.stats.dmg,
+          pierce: s.pierce || 1, life: w.evo ? 1.15 : 0.95,
+          color: w.evo ? '#c8fff2' : '#7cffe0', hit: new Set(), slow: s.slow || 0
+        });
+      }
+      this.effects.push({ type: 'ring', x: p.x, y: p.y, r0: 10, r1: w.evo ? 180 : 96, life: 0.34, maxLife: 0.34, color: '#7cffe0', w: w.evo ? 8 : 5 });
+      if (s.blast) this.damageInRadius(p.x, p.y, s.blast, s.dmg * this.stats.dmg * 0.55, { color: '#bffff0' });
+      this.audio.shootHeavy();
+      this.shake = Math.max(this.shake, w.evo ? 6 : 3);
+      w.t = s.cd;
+    }
+
+    /* 나노 스웜 — 도는 드론이 추격 사격 */
+    updateSwarm(w, d, s, dt) {
+      const p = this.player;
+      w.ang += dt * 1.7;
+      for (let i = 0; i < s.count; i++) {
+        const a = w.ang + (i / s.count) * TAU;
+        const rad = s.radius || 60;
+        const dv = { x: p.x + Math.cos(a) * rad, y: p.y + Math.sin(a) * rad * 0.92, r: 8, color: w.evo ? '#ffd166' : '#7ce7ff' };
+        this.swarmViz.push(dv);
+      }
+      w.t -= dt * this.stats.atkSpeed;
+      if (w.t > 0) return;
+      w.t = s.cd;
+      const viz = this.swarmViz;
+      for (let i = 0; i < viz.length; i++) {
+        const dv = viz[i];
+        const tgt = nearestIn(this.enemies, dv.x, dv.y, 700);
+        if (!tgt) continue;
+        const a = Math.atan2(tgt.y - dv.y, tgt.x - dv.x);
+        this.bullets.push({
+          kind: 'missile', x: dv.x, y: dv.y,
+          vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed,
+          r: 4.5, dmg: s.dmg * this.stats.dmg, pierce: 0, life: 2.2,
+          color: w.evo ? '#ffd166' : '#7ce7ff', target: tgt, speed: s.speed,
+          aoe: s.aoe || 0, hit: new Set()
+        });
+      }
+      this.audio.shoot();
     }
 
     updateBlades(w, d, s, dt) {
@@ -3127,6 +3405,84 @@ body.touch .dashbtn { opacity: 1; }
         if (enraged && Math.random() < 0.02) {
           this.effects.push({ type: 'ring', x: e.x, y: e.y, r0: 20, r1: 300, life: 0.4, maxLife: 0.4, color: '#ffb347', w: 4 });
         }
+      } else if (e.bossKey === 'boss1c') {
+        // GLITCH APOSTLE — 순간이동 후 교차 부채꼴 + 소환
+        const sp = e.speed * (enraged ? 1.3 : 0.9);
+        e.x += ux * sp * dt;
+        e.y += uy * sp * dt;
+        e.modeT -= dt;
+        if (e.mode === 'idle') {
+          if (e.modeT <= 0) {
+            e.atk = ((e.atk || 0) + 1) % 3;
+            if (e.atk === 0) { e.mode = 'cross'; e.modeT = 0.5; e.sub = 0; e.waves = 0; }
+            else if (e.atk === 1) { e.mode = 'jump'; e.modeT = 0.6; }
+            else { e.mode = 'rotor'; e.modeT = enraged ? 2.4 : 1.8; e.sub = 0; }
+          }
+        } else if (e.mode === 'cross') {
+          e.sub -= dt;
+          if (e.sub <= 0) {
+            const base = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+            for (let k = -2; k <= 2; k++) this.bossShoot(e, base + k * 0.13, 260, e.dmg * 0.42, '#8a7dff');
+            for (let k = -2; k <= 2; k++) this.bossShoot(e, base + Math.PI + k * 0.13, 260, e.dmg * 0.42, '#c0b6ff');
+            this.audio.shoot();
+            e.sub = 0.30;
+            e.waves++;
+            if (e.waves >= 4) { e.mode = 'idle'; e.modeT = enraged ? 0.5 : 0.85; }
+          }
+        } else if (e.mode === 'rotor') {
+          e.sub -= dt;
+          if (e.sub <= 0) {
+            for (let k = 0; k < 4; k++) this.bossShoot(e, e.spiralA + (k * TAU) / 4, 198, e.dmg * 0.36, '#9c8bff');
+            e.spiralA += 0.19;
+            e.sub = enraged ? 0.1 : 0.14;
+            if (e.modeT <= 0) { e.mode = 'idle'; e.modeT = 0.75; }
+          }
+        } else if (e.mode === 'jump') {
+          if (e.modeT <= 0) {
+            const a = Math.random() * TAU;
+            this.effects.push({ type: 'shock', x: e.x, y: e.y, r: 130, life: 0.3, maxLife: 0.3, color: '#8a7dff' });
+            e.x = clamp(this.player.x + Math.cos(a) * 240, 90, C.worldW - 90);
+            e.y = clamp(this.player.y + Math.sin(a) * 240, 90, C.worldH - 90);
+            const base = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+            for (let k = -3; k <= 3; k++) this.bossShoot(e, base + k * 0.11, 300, e.dmg * 0.4, '#b3a6ff');
+            for (let k = 0; k < 2; k++) this.spawnEnemyAt('drone', e.x + rand(-80, 80), e.y + rand(-80, 80));
+            this.audio.dash();
+            e.mode = 'idle';
+            e.modeT = enraged ? 0.6 : 1.0;
+          }
+        }
+      } else if (e.bossKey === 'boss4') {
+        // ABYSS CHOIR — 삼중 나선 성가 + 확장 링 + 소환
+        let sp = e.speed * (enraged ? 1.2 : 0.85);
+        if (d > 420) sp *= Math.min(2.0, 1 + (d - 420) / 300);
+        e.x += ux * sp * dt;
+        e.y += uy * sp * dt;
+        e.spiralT -= dt;
+        if (e.spiralT <= 0) {
+          const arms = enraged ? 4 : 3;
+          for (let k = 0; k < arms; k++) this.bossShoot(e, e.spiralA + (k * TAU) / arms, 175, e.dmg * 0.34, '#5ce0ff');
+          e.spiralA += enraged ? 0.36 : 0.26;
+          e.spiralT = enraged ? 0.09 : 0.13;
+        }
+        e.modeT -= dt;
+        if (e.modeT <= 0) {
+          e.modeT = enraged ? 2.6 : 3.8;
+          const n = enraged ? 26 : 20;
+          for (let i = 0; i < n; i++) this.bossShoot(e, (i / n) * TAU + Math.random() * 0.15, 235, e.dmg * 0.4, '#9ff0ff');
+          this.effects.push({ type: 'ring', x: e.x, y: e.y, r0: 20, r1: 260, life: 0.42, maxLife: 0.42, color: '#5ce0ff', w: 6 });
+          this.audio.shootHeavy();
+          this.shake = Math.max(this.shake, 6);
+        }
+        e.summonT -= dt;
+        if (e.summonT <= 0) {
+          e.summonT = 7.5;
+          for (let k = 0; k < 3; k++) this.spawnEnemyAt('tank', e.x + rand(-160, 160), e.y + rand(-160, 160));
+          for (let k = 0; k < 3; k++) this.spawnEnemyAt('shooter', e.x + rand(-200, 200), e.y + rand(-200, 200));
+        }
+        if (enraged && Math.random() < 0.025) {
+          const a = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+          for (let k = -1; k <= 1; k++) this.bossShoot(e, a + k * 0.06, 420, e.dmg * 0.3, '#e0ffff');
+        }
       } else {
         // 오메가 코어 — 거리가 벌어지면 가속해 파고든다
         let sp = e.speed * (enraged ? 1.4 : 1);
@@ -3166,6 +3522,9 @@ body.touch .dashbtn { opacity: 1; }
       const d = dmg * (crit ? 2 : 1);
       e.hp -= d;
       e.flash = 0.1;
+      this.hitCombo++;
+      this.hitComboT = 0.9;
+      if (crit || e.elite) this.hitStop = Math.max(this.hitStop, crit ? 0.045 : 0.03);
       this.addPopup(e.x + rand(-8, 8), e.y - e.r - 6,
         (crit ? '✦' : '') + Math.round(d), crit ? '#ffe066' : (opts.color || '#ffffff'), crit);
       if (Math.random() < 0.3) this.audio.hit();
@@ -3208,8 +3567,9 @@ body.touch .dashbtn { opacity: 1; }
         return;
       }
       this.kills++;
-      this.spawnParticles(e.x, e.y, e.color, e.elite ? 12 : 5);
-      this.effects.push({ type: 'shock', x: e.x, y: e.y, r: e.r * 2.2, life: 0.26, maxLife: 0.26, color: e.color });
+      this.spawnParticles(e.x, e.y, e.color, e.elite ? 14 : 6);
+      this.effects.push({ type: 'shock', x: e.x, y: e.y, r: e.r * 2.4, life: 0.28, maxLife: 0.28, color: e.color });
+      if (e.elite) { this.hitStop = Math.max(this.hitStop, 0.05); this.shake = Math.max(this.shake, 5); }
       if (e.elite) this.audio.explode();
       if (e.kind === 'tank' && Math.random() < 0.16) {
         this.gems.push({ x: e.x, y: e.y, heal: 25, v: 0, r: 7, seed: Math.random() * 10, big: false, age: 0 });
@@ -3237,6 +3597,8 @@ body.touch .dashbtn { opacity: 1; }
         this.ui.announce('SYSTEM PURGED', e.name + ' 침묵');
       } else if (e.bossKey === 'boss1' || e.bossKey === 'boss1b') {
         this.ui.announce(e.name + ' DOWN', '다음 웨이브까지 버텨라');
+      } else if (e.bossKey === 'boss1c') {
+        this.ui.announce(e.name + ' DOWN', '성가가 끊겼다 — 심연이 열린다');
       } else {
         this.ui.announce(e.name + ' DOWN', '격자가 흔들린다');
       }
@@ -3249,8 +3611,10 @@ body.touch .dashbtn { opacity: 1; }
       const d = Math.max(1, dmg - this.stats.armor);
       p.hp -= d;
       p.invuln = C.invulnTime;
-      this.shake = 11;
-      this.hurtFlash = 0.7;
+      this.shake = 15;
+      this.hurtFlash = 0.9;
+      this.hitStop = Math.max(this.hitStop, 0.055);
+      this.hitCombo = 0;
       this.audio.hurt();
       this.addPopup(p.x, p.y - 26, '-' + Math.round(d), '#ff5c7a', true);
       this.spawnParticles(p.x, p.y, '#ff5c7a', 10);
@@ -3307,6 +3671,7 @@ body.touch .dashbtn { opacity: 1; }
             if (dx * dx + dy * dy < rr * rr) {
               b.hit.add(e);
               this.damageEnemy(e, b.dmg, { color: b.color });
+              if (b.slow) e.slow = Math.max(e.slow, b.slow);
               if (b.aoe) this.explodeAt(b.x, b.y, b.aoe, b.dmg * 0.7);
               this.spawnParticles(b.x, b.y, b.color, 4);
               if (b.pierce > 0) { b.pierce--; }
@@ -3426,7 +3791,12 @@ body.touch .dashbtn { opacity: 1; }
       }
       if (leveled) {
         this.audio.levelup();
+        this.levelFlash = 0.9;
+        this.shake = Math.max(this.shake, 9);
         this.effects.push({ type: 'ring', x: this.player.x, y: this.player.y, r0: 10, r1: 120, life: 0.5, maxLife: 0.5, color: '#ffe066', w: 5 });
+        this.effects.push({ type: 'ring', x: this.player.x, y: this.player.y, r0: 20, r1: 230, life: 0.7, maxLife: 0.7, color: '#fff8c0', w: 8 });
+        this.effects.push({ type: 'shock', x: this.player.x, y: this.player.y, r: 160, life: 0.45, maxLife: 0.45, color: '#ffe066' });
+        this.spawnParticles(this.player.x, this.player.y, '#ffe066', 18);
         this.openLevelUp();
       }
     }
@@ -3482,6 +3852,10 @@ body.touch .dashbtn { opacity: 1; }
       if (id === 'chain') return '피해 ' + s.dmg + ' · ' + s.chains + '연쇄';
       if (id === 'gravity') return '피해 ' + s.dmg + ' · 범위 ' + s.radius;
       if (id === 'missile') return '피해 ' + s.dmg + ' · ' + s.count + '발';
+      if (id === 'rail') return '피해 ' + s.dmg + ' · 사거리 ' + s.range;
+      if (id === 'mines') return '피해 ' + s.dmg + ' · ' + s.count + '개 · 폭 ' + s.radius;
+      if (id === 'nova') return '피해 ' + s.dmg + ' · ' + s.bolts + '방향';
+      if (id === 'swarm') return '피해 ' + s.dmg + ' · 드론 ' + s.count + '기';
       return '';
     }
 
@@ -3553,12 +3927,13 @@ body.touch .dashbtn { opacity: 1; }
 
     recomputeStats() {
       const pv = this.passives;
-      this.stats.dmg = 1 + 0.12 * (pv.power || 0);
-      this.stats.atkSpeed = 1 + 0.10 * (pv.haste || 0);
-      this.stats.moveSpeed = C.playerSpeed * (1 + 0.08 * (pv.move || 0));
+      const pl = this.pilot || NS.PILOTS.vector;
+      this.stats.dmg = pl.dmg * (1 + 0.12 * (pv.power || 0));
+      this.stats.atkSpeed = pl.atkSpeed * (1 + 0.10 * (pv.haste || 0));
+      this.stats.moveSpeed = C.playerSpeed * pl.speed * (1 + 0.08 * (pv.move || 0));
       this.stats.magnet = C.magnetR * (1 + 0.30 * (pv.magnet || 0));
-      this.stats.armor = 1.5 * (pv.armor || 0);
-      this.stats.crit = 0.08 * (pv.crit || 0);
+      this.stats.armor = pl.armor + 1.5 * (pv.armor || 0);
+      this.stats.crit = pl.crit + 0.08 * (pv.crit || 0);
       this.stats.xp = 1 + 0.15 * (pv.xp || 0);
       this.player.magnetR = this.stats.magnet;
       this.player.dashCdMax = C.dashCd * (1 - 0.12 * (pv.dash || 0));
@@ -3643,6 +4018,7 @@ body.touch .dashbtn { opacity: 1; }
       NS.Render.telegraphs(ctx, this);
       NS.Render.enemies(ctx, this);
       NS.Render.blades(ctx, this);
+      NS.Render.swarm(ctx, this);
       NS.Render.player(ctx, this);
       NS.Render.bullets(ctx, this);
       NS.Render.enemyBullets(ctx, this);
@@ -3651,6 +4027,11 @@ body.touch .dashbtn { opacity: 1; }
       ctx.restore();
 
       NS.Render.vignette(ctx, this, vw, vh);
+
+      if (this.levelFlash > 0) {
+        ctx.fillStyle = 'rgba(255,232,140,' + (this.levelFlash * 0.16).toFixed(3) + ')';
+        ctx.fillRect(0, 0, vw, vh);
+      }
 
       if (this.hurtFlash > 0) {
         ctx.fillStyle = 'rgba(255,40,80,' + (this.hurtFlash * 0.28).toFixed(3) + ')';
@@ -3693,13 +4074,20 @@ body.touch .dashbtn { opacity: 1; }
         summary: function () {
           return {
             state: game.state, time: game.time, kills: game.kills, level: game.level,
-            hp: Math.round(game.player.hp), enemies: game.enemies.length,
+            hp: Math.round(game.player.hp), maxHp: Math.round(game.player.maxHp), enemies: game.enemies.length,
             weapons: game.weapons.map(function (w) { return w.id + ':' + w.level + (w.evo ? ':evo' : ''); }),
+            pilot: game.pilotId, stage: game.stageId,
             boss: game.boss ? { name: game.boss.name, hp: Math.round(game.boss.hp) } : null,
             bossLog: game.bossLog.slice(),
-            effects: game.effects.length, popups: game.popups.length, gems: game.gems.length
+            effects: game.effects.length, popups: game.popups.length, gems: game.gems.length,
+            hitStop: game.hitStop, drones: game.swarmViz.length
           };
-        }
+        },
+        pilot: function (id) { game.selectPilot(id); return game.pilotId; },
+        stage: function (id) { game.selectStage(id); return game.stageId; },
+        bosses: function () { return Object.keys(NS.BOSSES); },
+        weapons: function () { return Object.keys(NS.WEAPONS); },
+        pilots: function () { return NS.PILOT_ORDER.slice(); }
       };
 
       function autoMove(g) {

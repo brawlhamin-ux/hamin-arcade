@@ -135,6 +135,34 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   .log{display:none}
 }
 
+/* ── 편성 슬롯 / 장비 / 스킬 트리 (v2.0) ─────────────── */
+.roster,.gear,.tree{margin:12px 0 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,209,102,.18);
+  background:linear-gradient(160deg,rgba(22,16,34,.9),rgba(10,6,18,.92))}
+.roster .upghead,.gear .upghead,.tree .upghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;
+  font:700 9px ui-monospace,monospace;letter-spacing:.2em;color:#9a8f7a}
+.roster .upghead em,.gear .upghead em,.tree .upghead em{font-style:normal;color:#ffd166;letter-spacing:.08em}
+.rostergrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.rgroup{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.rgroup b{font:700 9.5px ui-monospace,monospace;color:#f4e9cf;letter-spacing:.06em}
+.rgroup .pips{display:flex;gap:3px;flex-wrap:wrap}
+.rgroup .pips i{width:11px;height:11px;border-radius:3px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+.rgroup .pips i.on{background:linear-gradient(150deg,#ffd166,#ff9f1c);border-color:#ffd166;box-shadow:0 0 7px rgba(255,209,102,.5)}
+.rgroup span{font:600 8.5px ui-monospace,monospace;color:#8f8574}
+.gearlist{display:flex;gap:6px;flex-wrap:wrap}
+.gearlist .gitem{padding:5px 7px;border-radius:8px;border:1px solid rgba(160,120,255,.35);background:rgba(40,26,70,.6);
+  font:600 8.5px ui-monospace,monospace;color:#dcd0ff}
+.gearlist .empty{font:600 8.5px ui-monospace,monospace;color:#6b6275}
+.treelist{display:grid;grid-template-columns:repeat(1,1fr);gap:6px}
+.tnode{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.tnode .ti{width:22px;text-align:center;font-size:13px}
+.tnode .tt{flex:1;min-width:0}
+.tnode .tt b{display:block;font:700 9.5px ui-monospace,monospace;color:#f4e9cf}
+.tnode .tt span{font:600 8.5px ui-monospace,monospace;color:#8f8574}
+.tnode button{padding:5px 9px;border-radius:7px;border:1px solid rgba(255,209,102,.45);background:rgba(60,44,16,.7);
+  color:#ffe6a8;font:700 8.5px ui-monospace,monospace;cursor:pointer}
+.tnode button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:420px){.rostergrid{grid-template-columns:1fr 1fr;gap:5px}.treelist{gap:5px}}
+
 </style>
 </head>
 <body>
@@ -176,6 +204,21 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
 
     <section class="skills" id="skills"></section>
 
+    <section class="roster" id="rosterBox">
+      <div class="upghead"><span>편성 슬롯</span><em id="rosterMeta">0 / 24</em></div>
+      <div class="rostergrid" id="roster"></div>
+    </section>
+
+    <section class="gear" id="gearBox">
+      <div class="upghead"><span>보스 드롭 장비</span><em id="gearMeta">0 / 6</em></div>
+      <div class="gearlist" id="gearList"></div>
+    </section>
+
+    <section class="tree" id="treeBox">
+      <div class="upghead"><span>환생 스킬 트리</span><em id="treeMeta">CORE 0</em></div>
+      <div class="treelist" id="treeList"></div>
+    </section>
+
     <section class="upgrades">
       <div class="upghead"><span>강화</span><em>자동 저장</em></div>
       <div class="upglist" id="upgList"></div>
@@ -196,7 +239,7 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     <div class="panel">
       <div class="kicker">HYPER IDLE · AUTO RPG</div>
       <h1>하이퍼 아이들</h1>
-      <p class="tag">적을 때리고, 용병과 드론을 고용하고, 스킬로 밀어붙여라. 10웨이브마다 보스, 5스테이지마다 거대 보스. STAGE 10부터 환생으로 영구 코어를 얻는다.</p>
+      <p class="tag">적을 때리고, 용병과 드론을 고용하고, 스킬로 밀어붙여라. 10웨이브마다 보스, 5스테이지마다 거대 보스가 장비를 떨군다. STAGE 10부터 환생으로 코어를 모아 영구 스킬 트리를 올린다.</p>
       <div class="tips">
         · 화면 가운데 큰 버튼을 누르면 즉시 타격<br>
         · 강화는 골드가 모이는 대로, 스킬은 쿨마다<br>
@@ -219,12 +262,15 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   /* ── 사운드 ─────────────────────────────────────────── */
   const AC = window.AudioContext || window.webkitAudioContext;
   let actx = null;
+  let muted = false;
+  try { muted = localStorage.getItem('hi_muted') === '1'; } catch (e) {}
   function audio() {
     if (actx) return actx;
     try { if (AC) actx = new AC(); } catch (e) { actx = null; }
     return actx;
   }
   function tone(f, d, type, v, slide) {
+    if (muted) return;
     const c = audio(); if (!c) return;
     try {
       if (c.state === 'suspended') c.resume().catch(function () {});
@@ -249,11 +295,32 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   /* ── 업그레이드 정의 ────────────────────────────────── */
   const UPGRADES = {
     click: { key: 'click', icon: '⚔', name: '검격 강화', desc: '클릭 피해 +1', base: 12, growth: 1.19 },
-    hero: { key: 'hero', icon: '🛡', name: '용병 고용', desc: '초당 피해 +3', base: 30, growth: 1.18 },
-    drone: { key: 'drone', icon: '✈', name: '드론 편대', desc: '초당 피해 +10', base: 160, growth: 1.2 },
+    hero: { key: 'hero', icon: '🛡', name: '용병', desc: '슬롯 +1 · 초당 피해 +3', base: 30, growth: 1.18, unit: true, per: 3 },
+    archer: { key: 'archer', icon: '🏹', name: '궁수', desc: '슬롯 +1 · 초당 피해 +6', base: 90, growth: 1.22, unit: true, per: 6 },
+    drone: { key: 'drone', icon: '✈', name: '드론', desc: '슬롯 +1 · 초당 피해 +10', base: 160, growth: 1.2, unit: true, per: 10 },
+    alchemist: { key: 'alchemist', icon: '⚗', name: '연금술사', desc: '슬롯 +1 · 골드 +8% · DPS +2', base: 240, growth: 1.26, unit: true, per: 2, gold: 0.08 },
     crit: { key: 'crit', icon: '✧', name: '치명타 훈련', desc: '치명타 +3% (피해 ×3)', base: 320, growth: 1.33 },
     mult: { key: 'mult', icon: '◎', name: '코어 증폭', desc: '모든 피해 +10%', base: 900, growth: 1.55 }
   };
+  const UNIT_MAX = 6;
+
+  /* ── 환생 스킬 트리 ────────────────────────────────── */
+  const TREE = {
+    might: { key: 'might', icon: '⚔', name: '전투 본능', desc: '모든 피해 +15%', max: 10, cost: function (lv) { return 3 + lv * 2; } },
+    swift: { key: 'swift', icon: '≪', name: '가속 회로', desc: '스킬 쿨다운 -8%', max: 5, cost: function (lv) { return 4 + lv * 3; } },
+    luck: { key: 'luck', icon: '✦', name: '황금 손', desc: '골드 획득 +20%', max: 5, cost: function (lv) { return 3 + lv * 2; } },
+    focus: { key: 'focus', icon: '◈', name: '약점 간파', desc: '치명타 +3%', max: 5, cost: function (lv) { return 3 + lv * 2; } },
+    burst: { key: 'burst', icon: '☄', name: '전리품 감각', desc: '보스 장비 드롭 +10%', max: 5, cost: function (lv) { return 5 + lv * 4; } }
+  };
+  const GEAR_POOL = [
+    { name: '전쟁의 파편', kind: 'dmg', v: 0.10, tag: 'DMG +10%' },
+    { name: '황금 이빨', kind: 'gold', v: 0.15, tag: 'GOLD +15%' },
+    { name: '예리한 눈', kind: 'crit', v: 0.05, tag: 'CRIT +5%' },
+    { name: '공허의 심장', kind: 'dmg', v: 0.20, tag: 'DMG +20%' },
+    { name: '탐욕의 손', kind: 'gold', v: 0.25, tag: 'GOLD +25%' },
+    { name: '무결의 룬', kind: 'skill', v: 0.10, tag: 'SKILL +10%' }
+  ];
+  const GEAR_MAX = 6;
 
   const SKILLS = [
     { key: 'burst', name: '연쇄 폭발', short: '폭발', cd: 22, dur: 0, color: '#ff9f1c' },
@@ -268,7 +335,10 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   /* ── 상태 ───────────────────────────────────────────── */
   const D = {
     stage: 1, wave: 1, gold: 0, cores: 0, kills: 0,
-    up: { click: 0, hero: 0, drone: 0, crit: 0, mult: 0 },
+    up: { click: 0, hero: 0, archer: 0, drone: 0, alchemist: 0, crit: 0, mult: 0 },
+    slots: { hero: [], archer: [], drone: [], alchemist: [] },
+    tree: { might: 0, swift: 0, luck: 0, focus: 0, burst: 0 },
+    gear: [],
     skills: SKILLS.map(function () { return 0; }),
     buffs: { click: 0, dps: 0 },
     enemy: null,
@@ -277,8 +347,8 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
 
   function saveData() {
     return {
-      v: 1, stage: D.stage, wave: D.wave, gold: D.gold, cores: D.cores, kills: D.kills,
-      up: D.up, t: Date.now()
+      v: 2, stage: D.stage, wave: D.wave, gold: D.gold, cores: D.cores, kills: D.kills,
+      up: D.up, slots: D.slots, tree: D.tree, gear: D.gear, t: Date.now()
     };
   }
   function save() {
@@ -295,14 +365,33 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
       D.cores = Math.max(0, s.cores || 0);
       D.kills = Math.max(0, s.kills || 0);
       Object.keys(D.up).forEach(function (k) { D.up[k] = Math.max(0, (s.up && s.up[k]) || 0); });
+      // 구버전 호환: up.hero/up.drone 숫자 → 슬롯 배열
+      Object.keys(D.slots).forEach(function (k) {
+        if (s.slots && Array.isArray(s.slots[k])) D.slots[k] = s.slots[k].slice(0, UNIT_MAX).map(function (v) { return Math.max(1, v | 0); });
+        else D.slots[k] = D.up[k] > 0 ? [D.up[k]] : [];
+        D.up[k] = D.slots[k].reduce(function (a, b) { return a + b; }, 0);
+      });
+      if (s.tree) Object.keys(D.tree).forEach(function (k) { D.tree[k] = clamp((s.tree[k] | 0) || 0, 0, TREE[k].max); });
+      if (Array.isArray(s.gear)) D.gear = s.gear.slice(0, GEAR_MAX);
       return true;
     } catch (e) { return false; }
   }
 
-  function mult() { return (1 + D.up.mult * 0.1) * (1 + D.cores * 0.1); }
+  function slotSum(k) { return D.slots[k].reduce(function (a, b) { return a + b; }, 0); }
+  function gearBonus(kind) {
+    return D.gear.reduce(function (a, g) { return a + (g.kind === kind ? g.v : 0); }, 0);
+  }
+  function mult() {
+    return (1 + D.up.mult * 0.1) * (1 + D.cores * 0.1) * (1 + D.tree.might * 0.15) * (1 + gearBonus('dmg'));
+  }
   function clickDamage() { return (1 + D.up.click) * mult() * (D.buffs.click > 0 ? 8 : 1); }
-  function dps() { return (D.up.hero * 3 + D.up.drone * 10) * mult() * (D.buffs.dps > 0 ? 3 : 1); }
-  function critChance() { return Math.min(0.6, D.up.crit * 0.03); }
+  function dps() {
+    const base = slotSum('hero') * 3 + slotSum('archer') * 6 + slotSum('drone') * 10 + slotSum('alchemist') * 2;
+    return base * mult() * (D.buffs.dps > 0 ? 3 : 1);
+  }
+  function critChance() { return Math.min(0.75, D.up.crit * 0.03 + D.tree.focus * 0.03 + gearBonus('crit')); }
+  function goldMul() { return 1 + slotSum('alchemist') * 0.08 + D.tree.luck * 0.2 + gearBonus('gold'); }
+  function skillMul() { return 1 + gearBonus('skill'); }
 
   function enemyMax() {
     const s = D.stage, w = D.wave;
@@ -335,11 +424,12 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   function killEnemy() {
     const e = D.enemy;
     const reward = Math.max(3, Math.round(e.max * 0.25)) + (e.boss ? Math.round(e.max * 0.1) : 0);
-    D.gold += reward;
+    const gain = Math.round(reward * goldMul());
+    D.gold += gain;
     D.kills++;
     tone(e.boss ? 180 : 420, e.boss ? 0.3 : 0.05, e.boss ? 'sawtooth' : 'square', e.boss ? 0.04 : 0.012, e.boss ? 70 : 620);
-    if (e.boss) { logMsg('BOSS 격파 · +' + fmt(reward) + 'G'); skillBanner('BOSS DOWN'); }
-    else if (Math.random() < 0.25) logMsg('+' + fmt(reward) + 'G');
+    if (e.boss) { logMsg('BOSS 격파 · +' + fmt(gain) + 'G'); skillBanner('BOSS DOWN'); bossDrop(e); }
+    else if (Math.random() < 0.25) logMsg('+' + fmt(gain) + 'G');
     D.enemy = null;
     D.wave++;
     if (D.wave > 10) {
@@ -349,6 +439,18 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     }
     spawnEnemy();
     refresh(true);
+  }
+
+  /* 보스 장비 드롭 */
+  function bossDrop(e) {
+    if (D.gear.length >= GEAR_MAX) return null;
+    const chance = 0.55 + D.tree.burst * 0.1;
+    if (Math.random() > chance) return null;
+    const g = GEAR_POOL[Math.floor(Math.random() * GEAR_POOL.length)];
+    D.gear.push({ name: g.name, kind: g.kind, v: g.v, tag: g.tag });
+    logMsg('장비 획득 · ' + g.name + ' (' + g.tag + ')');
+    tone(920, 0.24, 'triangle', 0.035, 1400);
+    return g;
   }
 
   function doClick() {
@@ -389,9 +491,38 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     const c = costOf(key);
     if (D.gold < c) { tone(150, 0.08, 'square', 0.02); return false; }
     D.gold -= c;
-    D.up[key]++;
+    const u = UPGRADES[key];
+    if (u && u.unit) {
+      const arr = D.slots[key];
+      if (arr.length < UNIT_MAX) arr.push(1);
+      else {
+        let mi = 0;
+        for (let i = 1; i < arr.length; i++) if (arr[i] < arr[mi]) mi = i;
+        arr[mi]++;
+      }
+      D.up[key] = slotSum(key);
+      logMsg((arr.length < UNIT_MAX ? '영입 · ' : '승급 · ') + u.name + ' Lv.' + arr.join('·'));
+    } else {
+      D.up[key]++;
+    }
     tone(520, 0.07, 'triangle', 0.02, 760);
     if (key === 'click' || key === 'mult' || key === 'crit') logMsg('강화 · ' + UPGRADES[key].name + ' Lv.' + D.up[key]);
+    refresh(true);
+    save();
+    return true;
+  }
+
+  function buyTree(key) {
+    const t = TREE[key];
+    if (!t) return false;
+    const lv = D.tree[key];
+    if (lv >= t.max) return false;
+    const cost = t.cost(lv);
+    if (D.cores < cost) { tone(150, 0.08, 'square', 0.02); return false; }
+    D.cores -= cost;
+    D.tree[key] = lv + 1;
+    logMsg('스킬 트리 · ' + t.name + ' Lv.' + D.tree[key]);
+    tone(760, 0.12, 'triangle', 0.025, 1180);
     refresh(true);
     save();
     return true;
@@ -400,16 +531,16 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   function useSkill(i) {
     const s = SKILLS[i];
     if (!s || D.skills[i] > 0) return false;
-    D.skills[i] = s.cd;
+    D.skills[i] = s.cd * (1 - D.tree.swift * 0.08);
     if (i === 0) {
-      const dmg = clickDamage() * 30 + dps() * 8;
+      const dmg = (clickDamage() * 30 + dps() * 8) * skillMul();
       damage(dmg);
       floater(dmg, true);
       logMsg('연쇄 폭발 · ' + fmt(dmg) + ' 피해');
       tone(300, 0.3, 'sawtooth', 0.04, 90);
     } else if (i === 1) {
       D.buffs.click = s.dur;
-      const dmg = clickDamage() * 6;
+      const dmg = clickDamage() * 6 * skillMul();
       damage(dmg);
       logMsg('과부하 · 8초간 클릭 ×8');
       tone(680, 0.2, 'square', 0.03, 1200);
@@ -418,7 +549,7 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
       logMsg('증폭 · 12초간 DPS ×3');
       tone(880, 0.2, 'triangle', 0.03, 1320);
     } else {
-      const dmg = dps() * 20 + clickDamage() * 40;
+      const dmg = (dps() * 20 + clickDamage() * 40) * skillMul();
       damage(dmg);
       floater(dmg, true);
       logMsg('전술 폭격 · ' + fmt(dmg) + ' 피해');
@@ -445,6 +576,8 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     D.cores += gain;
     D.stage = 1; D.wave = 1; D.gold = 0; D.kills = 0;
     Object.keys(D.up).forEach(function (k) { D.up[k] = 0; });
+    Object.keys(D.slots).forEach(function (k) { D.slots[k] = []; });
+    D.gear = [];
     D.buffs.click = 0; D.buffs.dps = 0;
     D.skills = SKILLS.map(function () { return 0; });
     D.pConfirm = 0;
@@ -539,6 +672,53 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     if (!D.pConfirm) {
       $('#pDesc').textContent = can ? '코어 +' + gain + ' · 영구 피해 +' + Math.round((D.cores + gain) * 10) + '%' : 'STAGE 10 도달 시 해금 · 코어로 영구 피해 증가';
     }
+    renderRoster();
+    renderTree();
+    renderGear();
+  }
+
+  function renderRoster() {
+    const box = $('#roster');
+    if (!box) return;
+    const order = [['hero', '용병'], ['archer', '궁수'], ['drone', '드론'], ['alchemist', '연금']];
+    let total = 0;
+    box.innerHTML = order.map(function (pair) {
+      const k = pair[0], label = pair[1];
+      const arr = D.slots[k] || [];
+      total += arr.length;
+      let pips = '';
+      for (let i = 0; i < UNIT_MAX; i++) pips += '<i class="' + (i < arr.length ? 'on' : '') + '"></i>';
+      const lv = arr.length ? 'Lv.' + arr.join('·') : '비어 있음';
+      return '<div class="rgroup"><b>' + UPGRADES[k].icon + ' ' + label + '</b><div class="pips">' + pips + '</div><span>' + lv + '</span></div>';
+    }).join('');
+    const meta = $('#rosterMeta');
+    if (meta) meta.textContent = total + ' / ' + (UNIT_MAX * 4) + ' · DPS ' + fmt(dps());
+  }
+
+  function renderTree() {
+    const box = $('#treeList');
+    if (!box) return;
+    box.innerHTML = Object.keys(TREE).map(function (k) {
+      const t = TREE[k];
+      const lv = D.tree[k];
+      const maxed = lv >= t.max;
+      const cost = maxed ? 0 : t.cost(lv);
+      return '<div class="tnode"><span class="ti">' + t.icon + '</span>' +
+        '<div class="tt"><b>' + t.name + ' Lv.' + lv + ' / ' + t.max + '</b><span>' + t.desc + '</span></div>' +
+        '<button data-tree="' + k + '"' + (maxed || D.cores < cost ? ' disabled' : '') + '>' + (maxed ? 'MAX' : cost + ' C') + '</button></div>';
+    }).join('');
+    const meta = $('#treeMeta');
+    if (meta) meta.textContent = 'CORE ' + D.cores;
+  }
+
+  function renderGear() {
+    const box = $('#gearList');
+    if (!box) return;
+    box.innerHTML = D.gear.length
+      ? D.gear.map(function (g) { return '<span class="gitem">' + g.name + ' · ' + g.tag + '</span>'; }).join('')
+      : '<span class="empty">아직 장비가 없다 — 10웨이브 보스를 잡아라.</span>';
+    const meta = $('#gearMeta');
+    if (meta) meta.textContent = D.gear.length + ' / ' + GEAR_MAX;
   }
 
   function buildUi() {
@@ -559,12 +739,19 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
     document.querySelectorAll('[data-skill]').forEach(function (b) {
       b.addEventListener('click', function () { audio(); useSkill(parseInt(b.getAttribute('data-skill'), 10)); });
     });
+    const treeBox = $('#treeList');
+    if (treeBox) treeBox.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-tree]');
+      if (b) { audio(); buyTree(b.getAttribute('data-tree')); }
+    });
+    renderRoster(); renderTree(); renderGear();
   }
 
   /* ── 입력 ───────────────────────────────────────────── */
   $('#hitBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); audio(); doClick(); });
   window.addEventListener('keydown', function (e) {
     if (e.repeat) return;
+    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMute(); return; }
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); audio(); doClick(); }
     else if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
       const i = parseInt(e.key, 10) - 1;
@@ -575,6 +762,29 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
   $('#menuBtn').addEventListener('click', function () { $('#info').classList.remove('hidden'); });
   $('#closeInfo').addEventListener('click', function () { $('#info').classList.add('hidden'); });
   window.addEventListener('beforeunload', save);
+
+  /* ── 음소거 ────────────────────────────────────────── */
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem('hi_muted', muted ? '1' : '0'); } catch (e) {}
+    const b = document.getElementById('muteBtn');
+    if (b) { b.classList.toggle('off', muted); b.textContent = muted ? '♪̸' : '♪'; }
+    if (!muted) tone(720, 0.06, 'triangle', 0.02, 960);
+  }
+  (function () {
+    const top = document.querySelector('.top');
+    if (!top) return;
+    const b = document.createElement('button');
+    b.id = 'muteBtn';
+    b.className = 'menubtn';
+    b.title = '음소거 (M)';
+    b.textContent = muted ? '♪̸' : '♪';
+    b.style.marginRight = '6px';
+    b.style.fontSize = '13px';
+    if (muted) b.classList.add('off');
+    b.addEventListener('click', function (e) { e.preventDefault(); toggleMute(); });
+    top.insertBefore(b, top.querySelector('#menuBtn'));
+  })();
 
   /* ── 루프 ───────────────────────────────────────────── */
   let lastT = 0;
@@ -594,9 +804,16 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
           up: Object.assign({}, D.up), enemy: D.enemy ? { hp: Math.round(D.enemy.hp), max: D.enemy.max, boss: D.enemy.boss, timer: +D.enemy.timer.toFixed(1) } : null,
           dps: +dps().toFixed(2), click: +clickDamage().toFixed(2), crit: +critChance().toFixed(2),
           skills: D.skills.map(function (v) { return +v.toFixed(1); }), buffs: Object.assign({}, D.buffs),
+          slots: JSON.parse(JSON.stringify(D.slots)), tree: Object.assign({}, D.tree), gear: D.gear.slice(),
+          goldMul: +goldMul().toFixed(3), dpsBase: +(slotSum('hero') * 3 + slotSum('archer') * 6 + slotSum('drone') * 10 + slotSum('alchemist') * 2),
           clicks: D.clicks, saved: JSON.parse(localStorage.getItem('hi_save') || 'null')
         };
       },
+      buyTree: buyTree,
+      tree: function () { return Object.keys(TREE); },
+      setCores: function (n) { D.cores = Math.max(0, n); refresh(true); return D.cores; },
+      addGear: function (name) { const g = GEAR_POOL.find(function (x) { return x.name === name; }) || GEAR_POOL[0]; D.gear.push({ name: g.name, kind: g.kind, v: g.v, tag: g.tag }); refresh(true); return D.gear.length; },
+      dropTest: function () { D.enemy = { hp: 1, max: 1000, boss: true, timer: 30, name: 'TEST BOSS' }; doClick(); return D.gear.length; },
       click: function (n) { for (let i = 0; i < (n || 1); i++) doClick(); },
       freeze: function (v) { D.frozen = !!v; },
       buy: buy,
@@ -612,6 +829,9 @@ h1{margin:10px 0 0;font:900 26px var(--mono);letter-spacing:.06em;color:#fff;tex
       reset: function () {
         D.stage = 1; D.wave = 1; D.gold = 0; D.cores = 0; D.kills = 0; D.clicks = 0;
         Object.keys(D.up).forEach(function (k) { D.up[k] = 0; });
+        Object.keys(D.slots).forEach(function (k) { D.slots[k] = []; });
+        Object.keys(D.tree).forEach(function (k) { D.tree[k] = 0; });
+        D.gear = [];
         D.skills = SKILLS.map(function () { return 0; });
         D.buffs.click = 0; D.buffs.dps = 0;
         D.enemy = null; spawnEnemy(); refresh(true);

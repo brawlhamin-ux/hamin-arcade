@@ -72,7 +72,7 @@ h1 span{display:block;color:#fff;text-shadow:0 0 22px rgba(255,61,90,.75),0 0 70
 h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.42em;letter-spacing:.36em;margin-top:9px;text-shadow:0 0 16px rgba(79,240,255,.7)}
 h2{margin:8px 0 0;font:900 26px var(--mono);letter-spacing:.04em;color:#fff;text-shadow:0 0 20px rgba(255,61,90,.6)}
 .tag{margin:14px auto 0;max-width:460px;font-size:12px;line-height:1.7;letter-spacing:.02em;color:var(--dim);word-break:keep-all}
-.bosses{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 4px}
+.bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 4px}
 .bcard{border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 4px;background:rgba(18,8,28,.7);cursor:pointer;
   color:#cbb8de;font:700 8.5px var(--mono);letter-spacing:.05em;line-height:1.5;transition:border-color .15s,background .15s}
 .bcard b{display:block;font-size:9px;color:#fff;margin-bottom:2px}
@@ -116,6 +116,17 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   .bosses{margin-top:10px}
 }
 
+/* ── 필살 게이지 (v2.0) ───────────────────────────── */
+.bar.focus{height:6px;margin-top:3px;background:rgba(255,209,102,.12);overflow:visible}
+.bar.focus i{background:linear-gradient(90deg,#ffd166,#ff9f1c),linear-gradient(90deg,#ffd166,#fff3c4);width:0;box-shadow:0 0 10px rgba(255,209,102,.5)}
+.bar.focus b{font-size:7px;color:#ffe9b0}
+.bar.focus.full{box-shadow:0 0 14px rgba(255,209,102,.75),inset 0 0 10px rgba(255,209,102,.4);animation:focuspulse .9s ease-in-out infinite}
+@keyframes focuspulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
+.ctl.focus{border-color:rgba(255,209,102,.5)}
+.ctl.focus b{color:#ffe9b0}
+.ctl.focus.full{box-shadow:0 0 22px rgba(255,209,102,.5),inset 0 0 18px rgba(255,209,102,.14);animation:focuspulse .9s ease-in-out infinite}
+@media(max-width:420px){.controls{gap:6px}.ctl{min-height:52px}.ctl b{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -132,6 +143,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
         <div class="fname">나 · 유랑 검객</div>
         <div class="bar hp"><i id="pHP"></i><b id="pHPTxt">100 / 100</b></div>
         <div class="bar stam"><i id="pST"></i></div>
+        <div class="bar focus ready" id="focusBar"><i id="pFO"></i><b id="pFOTxt">필살 0%</b></div>
       </div>
       <div class="vs"><span id="stageNo">B1</span><em>VS</em></div>
       <div class="fighter right">
@@ -156,6 +168,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
           <span><kbd>SPACE</kbd><kbd>J</kbd> 패링</span>
           <span><kbd>SHIFT</kbd><kbd>K</kbd> 회피</span>
           <span><kbd>Z</kbd> 공격</span>
+          <span><kbd>F</kbd> 필살 반격</span>
           <span><kbd>ESC</kbd> 일시정지</span>
         </div>
         <div class="bestline" id="bestLine"></div>
@@ -190,6 +203,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
       <button class="ctl parry" id="btnParry"><b>패링</b><span>PARRY</span></button>
       <button class="ctl dodge" id="btnDodge"><b>회피</b><span>DODGE</span></button>
       <button class="ctl slash" id="btnSlash"><b>일섬</b><span>SLASH</span></button>
+      <button class="ctl focus" id="btnFocus"><b>필살</b><span>FOCUS</span></button>
     </div>
   </main>
 </div>
@@ -216,7 +230,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     }
     resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume().catch(function () {}); }
     tone(f, d, t, v, slide) {
-      if (!this.on) return;
+      if (!this.on || __MUTED) return;
       const c = this.ensure(); if (!c) return;
       try {
         const n = c.currentTime, o = c.createOscillator(), g = c.createGain();
@@ -236,6 +250,8 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     ui() { this.tone(660, 0.05, 'square', 0.018, 880); }
   }
   const sfx = new Sfx();
+  let __MUTED = false;
+  try { __MUTED = localStorage.getItem('pb_muted') === '1'; } catch (e) {}
 
   /* ── 보스 데이터 ────────────────────────────────────── */
   const BOSSES = [
@@ -275,8 +291,30 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
         { kind: 'slam', name: '종말 선고', windup: 1.15, impact: [1.15], dmg: 26, posture: 0, unblock: true, color: '#a06cff' },
         { kind: 'beam', name: '균열 파동', windup: 0.78, impact: [0.78, 1.3], dmg: 13, posture: 8, color: '#ff9f1c' }
       ]
+    },
+    {
+      name: '무결의 집행자', en: 'ABSOLUTE JUDGE', title: '남은 명령 하나', hp: 760, color: '#5cffb1', core: '#4ff0ff',
+      gap: [0.62, 1.05], groggyTime: 2.0,
+      patterns: [
+        { kind: 'thrust', name: '판결의 창', windup: 0.72, impact: [0.72], dmg: 18, posture: 16, color: '#5cffb1' },
+        { kind: 'double', name: '교차 집행', windup: 0.8, impact: [0.8, 1.06], dmg: 11, posture: 12, color: '#5cffb1' },
+        { kind: 'flurry', name: '연쇄 판결', windup: 0.9, impact: [0.9, 1.12, 1.34, 1.56, 1.78], dmg: 7, posture: 7, color: '#7cffcb' },
+        { kind: 'slam', name: '집행 선고', windup: 1.1, impact: [1.1], dmg: 28, posture: 0, unblock: true, color: '#a06cff' }
+      ]
+    },
+    {
+      name: '월광의 잔영', en: 'MOON SPECTER', title: '검을 이어받은 것', hp: 920, color: '#cfe6ff', core: '#ff3d5a',
+      gap: [0.55, 0.95], groggyTime: 1.9,
+      patterns: [
+        { kind: 'slash', name: '달그림자', windup: 0.68, impact: [0.68], dmg: 19, posture: 13, color: '#cfe6ff' },
+        { kind: 'double', name: '쌍월참', windup: 0.74, impact: [0.74, 0.98], dmg: 12, posture: 11, color: '#9fd8ff' },
+        { kind: 'beam', name: '월광 파동', windup: 0.7, impact: [0.7, 1.12, 1.5], dmg: 12, posture: 7, color: '#ff9fe0' },
+        { kind: 'slam', name: '심연 일도', windup: 0.98, impact: [0.98], dmg: 30, posture: 0, unblock: true, color: '#a06cff' },
+        { kind: 'flurry', name: '무한연격', windup: 0.85, impact: [0.85, 1.04, 1.23, 1.42, 1.61, 1.8], dmg: 6, posture: 6, color: '#ffffff' }
+      ]
     }
   ];
+  const MAX_BOSSES = BOSSES.length;
 
   /* ── DOM ────────────────────────────────────────────── */
   const cv = $('#cv');
@@ -317,6 +355,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     bestCombo: 0,
     shake: 0,
     slow: 1,
+    hitstop: 0,
     flash: 0,
     flashColor: '#fff',
     frozen: false,
@@ -330,14 +369,15 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     return {
       hp: 100, maxHp: 100, stam: 100, maxStam: 100,
       parryT: 0, parryCd: 0, iframe: 0, dodgeCd: 0, atkCd: 0,
-      slashT: 0, hurtT: 0, dodgeT: 0, dash: 0, parries: 0, dmgDealt: 0
+      slashT: 0, hurtT: 0, dodgeT: 0, dash: 0, parries: 0, dmgDealt: 0,
+      focus: 0, focusMax: 100, focusHits: 0
     };
   }
 
   function startBoss(i) {
     S.bossIdx = clamp(i, 0, BOSSES.length - 1);
     S.mode = 'fight'; S.time = 0; S.score = 0; S.combo = 0; S.bestCombo = 0;
-    S.shake = 0; S.flash = 0; S.slow = 1;
+    S.shake = 0; S.flash = 0; S.slow = 1; S.hitstop = 0;
     P = newPlayer();
     const d = BOSSES[S.bossIdx];
     B = {
@@ -365,7 +405,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     titleEl.classList.remove('hidden');
     $('#meta').textContent = 'DUEL PROTOCOL';
     renderBossList();
-    $('#bestLine').textContent = 'BEST ' + num(S.score) + ' · CLEARED ' + saved.cleared + ' / 4 · UNLOCKED ' + saved.unlocked;
+    $('#bestLine').textContent = 'BEST ' + num(S.score) + ' · CLEARED ' + saved.cleared + ' / ' + MAX_BOSSES + ' · UNLOCKED ' + saved.unlocked;
     draw();
   }
 
@@ -391,6 +431,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
 
   /* ── 플레이어 행동 ──────────────────────────────────── */
   function canAct() { return S.mode === 'fight' && P && B && !B.dead; }
+  function comboMul() { return 1 + Math.min(2.0, S.combo * 0.12); }
 
   function parry() {
     if (!canAct() || P.parryCd > 0) return;
@@ -398,6 +439,39 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     P.stam -= 6; P.parryT = 0.24; P.parryCd = 0.1;
     sfx.tone(980, 0.05, 'square', 0.02, 1300);
     ringFx(W * 0.285, groundY() - 52, 46, '#4ff0ff');
+  }
+
+  /* ── 필살 반격 (게이지 100%) ──────────────────────── */
+  function focusStrike() {
+    if (!canAct()) return;
+    if (P.focus < P.focusMax) {
+      pop('필살 게이지 부족', W * 0.28, H * 0.5, '#8d769f', 0.7);
+      return;
+    }
+    const groggy = B.groggy > 0;
+    const dmg = Math.round((46 + S.combo * 3) * (groggy ? 2.2 : 1) * comboMul());
+    B.hp = Math.max(0, B.hp - dmg);
+    P.dmgDealt += dmg;
+    P.focus = 0;
+    P.focusHits++;
+    B.flash = 0.3;
+    B.posture = Math.min(100, B.posture + (groggy ? 0 : 26));
+    S.score += 400 + S.combo * 20;
+    S.shake = 22; S.flash = 0.45; S.flashColor = '#ffd166'; S.hitstop = 0.22;
+    sfx.breakd();
+    pop('필살 반격 ' + dmg, bossX() - 10, groundY() - 150, '#ffd166', 1.5);
+    pop('FOCUS STRIKE', W * 0.5, H * 0.3, '#fff3c4', 1.2);
+    ringFx(W * 0.285, groundY() - 55, 70, '#ffd166');
+    ringFx(bossX(), groundY() - 70, 90, '#ff9f1c');
+    for (let i = 0; i < 34; i++) {
+      part(bossX() + rnd(-40, 40), groundY() - rnd(0, 140), rnd(-300, 120), rnd(-260, 80), i % 2 ? '#ffd166' : '#fff3c4', 0.9, 4);
+    }
+    if (B.posture >= 100) {
+      B.groggy = B.def.groggyTime;
+      atk = null; B.lunge = 0; B.next = 99;
+    }
+    syncHud();
+    if (B.hp <= 0) winBoss();
   }
 
   function dodge() {
@@ -413,8 +487,9 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     P.atkCd = 0.34; P.slashT = 0.18;
     const groggy = B.groggy > 0;
     const base = 7 + Math.floor(Math.random() * 4);
-    const dmg = Math.round(base * (groggy ? 2.7 : 1) * (1 + S.combo * 0.02));
+    const dmg = Math.round(base * (groggy ? 2.7 : 1) * (1 + S.combo * 0.02) * comboMul());
     B.hp = Math.max(0, B.hp - dmg); P.dmgDealt += dmg;
+    P.focus = Math.min(P.focusMax, P.focus + 2);
     B.flash = 0.14; S.shake = Math.max(S.shake, groggy ? 9 : 3.5);
     S.score += groggy ? 26 : 8;
     sfx.slash();
@@ -484,7 +559,8 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     const dmg = Math.round(atk.dmg * (1 + S.bossIdx * 0.03));
     P.hp = Math.max(0, P.hp - dmg);
     P.hurtT = 0.3; P.combo = 0; S.combo = 0;
-    S.shake = 12; S.flash = 0.18; S.flashColor = '#ff3d5a';
+    S.shake = 14; S.flash = 0.22; S.flashColor = '#ff3d5a'; S.hitstop = 0.12;
+    P.focus = Math.max(0, P.focus - 10);
     sfx.hit();
     pop('-' + dmg, px + 10, py - 120, '#ff6b85', 0.9);
     for (let i = 0; i < 12; i++) part(px + rnd(-16, 16), py - 50 - rnd(0, 50), rnd(-160, 160), rnd(-120, 60), '#ff3d5a', 0.5, 3);
@@ -494,20 +570,21 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   }
 
   function onParry() {
-    const gain = atk.posture || 16;
+    const gain = (atk.posture || 16) * (1 + Math.min(0.8, S.combo * 0.06));
     B.posture = Math.min(100, B.posture + gain);
     P.parryT = 0; P.parries++;
     S.combo++; S.bestCombo = Math.max(S.bestCombo, S.combo);
     S.score += 90 + S.combo * 10;
     P.stam = Math.min(P.maxStam, P.stam + 10);
     P.hp = Math.min(P.maxHp, P.hp + 1);
-    // 반격 피해
-    const counter = 5 + S.combo;
+    P.focus = Math.min(P.focusMax, P.focus + 14 + Math.min(10, S.combo));
+    // 반배 피해 — 연속 패링 배율
+    const counter = Math.round((5 + S.combo) * comboMul());
     B.hp = Math.max(0, B.hp - counter);
-    B.flash = 0.16;
-    S.shake = 6; S.flash = 0.12; S.flashColor = '#4ff0ff';
+    B.flash = 0.18;
+    S.shake = 8; S.flash = 0.2; S.flashColor = '#4ff0ff'; S.hitstop = 0.1;
     sfx.parry();
-    pop('PARRY!', W * 0.285 + 30, groundY() - 140, '#4ff0ff', 1);
+    pop('PARRY! ×' + comboMul().toFixed(1), W * 0.285 + 30, groundY() - 140, '#4ff0ff', 1);
     pop('+' + counter, bossX() - 30, groundY() - 100, '#ffe6a8', 0.7);
     ringFx(W * 0.285, groundY() - 55, 54, '#4ff0ff');
     for (let i = 0; i < 18; i++) part(W * 0.285 + rnd(-10, 10), groundY() - 55 - rnd(0, 40), rnd(-260, 160), rnd(-220, 80), '#b8f9ff', 0.55, 3);
@@ -517,7 +594,8 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
       atk = null; B.lunge = 0; B.next = 99;
       sfx.breakd();
       S.score += 250;
-      S.flash = 0.2; S.flashColor = '#ffd166';
+      P.focus = Math.min(P.focusMax, P.focus + 20);
+      S.flash = 0.24; S.flashColor = '#ffd166'; S.hitstop = 0.14;
       pop('체간 붕괴 — 일섬!', W * 0.5, H * 0.34, '#ffd166', 1.6);
       for (let i = 0; i < 24; i++) part(bossX() + rnd(-30, 30), groundY() - 70 - rnd(0, 80), rnd(-200, 200), rnd(-240, 60), '#ffd166', 0.8, 4);
     }
@@ -559,12 +637,13 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     $('#resKick').textContent = win ? (last ? 'ALL BOSSES DOWN' : 'BOSS DOWN') : 'DUEL LOST';
     $('#resTitle').textContent = win ? (last ? 'ALL CLEAR' : '승리') : '패배';
     $('#resText').textContent = win
-      ? (last ? '네 보스가 모두 무너졌다. 이제 이 검은 네 것이다.' : BOSSES[S.bossIdx].name + '의 체간이 부서졌다. 다음 문이 열린다.')
+      ? (last ? '여섯 보스가 모두 무너졌다. 이제 이 검은 네 것이다.' : BOSSES[S.bossIdx].name + '의 체간이 부서졌다. 다음 문이 열린다.')
       : '패링 타이밍을 놓쳤다. 붉은 링이 닫히는 순간에 맞춰라.';
     $('#resStats').innerHTML =
       '<div>SCORE<b>' + num(S.score) + '</b></div>' +
       '<div>MAX COMBO<b>' + S.bestCombo + '</b></div>' +
-      '<div>PARRIES<b>' + (P ? P.parries : 0) + '</b></div>';
+      '<div>PARRIES<b>' + (P ? P.parries : 0) + '</b></div>' +
+      '<div>FOCUS<b>' + (P ? P.focusHits : 0) + '</b></div>';
     const main = $('#resMain');
     if (win && !last) {
       main.textContent = '다음 보스';
@@ -593,6 +672,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
 
   function update(dt) {
     if (S.mode === 'paused') return;
+    if (S.hitstop > 0) { S.hitstop = Math.max(0, S.hitstop - dt); dt *= 0.06; }
     S.time += dt;
     S.shake = Math.max(0, S.shake - dt * 40);
     S.flash = Math.max(0, S.flash - dt * 3);
@@ -678,6 +758,13 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     $('#bPOTxt').textContent = B.groggy > 0 ? 'GROGGY' : '체간 ' + Math.round(B.posture) + '%';
     $('#bName').textContent = B.def.en;
     $('#stageNo').textContent = 'B' + (S.bossIdx + 1);
+    if ($('#pFO')) {
+      $('#pFO').style.width = (P.focus / P.focusMax * 100) + '%';
+      $('#pFOTxt').textContent = P.focus >= P.focusMax ? '필살 READY' : '필살 ' + Math.round(P.focus) + '%';
+      $('#focusBar').classList.toggle('full', P.focus >= P.focusMax);
+      const fb = $('#btnFocus');
+      if (fb) fb.classList.toggle('full', P.focus >= P.focusMax);
+    }
   }
 
   /* ── 렌더 ───────────────────────────────────────────── */
@@ -763,7 +850,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   function drawGhosts(g) {
     // 타이틀 뒤 실루엣
     g.globalAlpha = 0.35;
-    drawBossShape(g, W * 0.72, groundY(), BOSSES[3], 0.9, 0, 0);
+    drawBossShape(g, W * 0.72, groundY(), BOSSES[MAX_BOSSES - 1], 0.9, 0, 0);
     g.globalAlpha = 0.25;
     drawBossShape(g, W * 0.26, groundY(), BOSSES[0], 0.8, 0, 0);
     g.globalAlpha = 1;
@@ -1080,6 +1167,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
     if (k === ' ' || k === 'j') { e.preventDefault(); if (S.mode === 'fight') parry(); }
     else if (k === 'shift' || k === 'k') { e.preventDefault(); if (S.mode === 'fight') dodge(); }
     else if (k === 'z') { e.preventDefault(); if (S.mode === 'fight') slash(); }
+    else if (k === 'f') { e.preventDefault(); if (S.mode === 'fight') focusStrike(); }
     else if (k === 'escape') { togglePause(); }
     else if (k === 'r' && (S.mode === 'fight' || S.mode === 'lose')) { startBoss(S.bossIdx); }
   });
@@ -1091,6 +1179,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   bindBtn('#btnParry', parry);
   bindBtn('#btnDodge', dodge);
   bindBtn('#btnSlash', slash);
+  bindBtn('#btnFocus', focusStrike);
 
   // 캔버스 탭 = 공격 (키보드 없는 데스크톱)
   cv.addEventListener('pointerdown', function (e) {
@@ -1107,6 +1196,34 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   $('#menuBtn').addEventListener('click', function () { sfx.ui(); if (S.mode === 'fight' || S.mode === 'paused') togglePause(); else toTitle(); });
   $('#pResume').addEventListener('click', togglePause);
   $('#pQuit').addEventListener('click', toTitle);
+
+
+  /* ── 음소거 토글 (v2.0) ── */
+  function toggleMute() {
+    __MUTED = !__MUTED;
+    try { localStorage.setItem('pb_muted', __MUTED ? '1' : '0'); } catch (e) {}
+    const b = document.getElementById('muteBtn');
+    if (b) { b.classList.toggle('off', __MUTED); b.textContent = __MUTED ? '♪̸' : '♪'; }
+    if (!__MUTED) { try { sfx.tone(660, 0.07, 'triangle', 0.02, 880); } catch (e) {} }
+  }
+  (function () {
+    const top = document.querySelector('.top');
+    if (!top) return;
+    const b = document.createElement('button');
+    b.id = 'muteBtn';
+    b.className = 'menubtn';
+    b.title = '음소거 (M)';
+    b.textContent = __MUTED ? '♪̸' : '♪';
+    b.style.marginRight = '6px';
+    b.style.fontSize = '13px';
+    if (__MUTED) b.classList.add('off');
+    b.addEventListener('click', function (e) { e.preventDefault(); toggleMute(); });
+    top.insertBefore(b, top.querySelector('#menuBtn'));
+    window.addEventListener('keydown', function (e) {
+      if (e.repeat) return;
+      if (e.key === 'm' || e.key === 'M') { e.preventDefault(); toggleMute(); }
+    });
+  })();
 
   /* ── 개발/검증 훅 ───────────────────────────────────── */
   window.PB = {
@@ -1139,12 +1256,17 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
           posture: B ? Math.round(B.posture) : 0, groggy: B ? +B.groggy.toFixed(2) : 0,
           playerHp: P ? Math.round(P.hp) : 0, parries: P ? P.parries : 0, parryT: P ? +P.parryT.toFixed(2) : 0, iframe: P ? +P.iframe.toFixed(2) : 0,
           combo: S.combo, score: Math.round(S.score),
+          focus: P ? Math.round(P.focus) : 0, focusHits: P ? P.focusHits : 0,
+          comboMul: +comboMul().toFixed(2), hitstop: +S.hitstop.toFixed(3),
           attack: atk ? atk.kind : null,
           saved: read('pb_best')
         };
       },
       hitPlayer: function (d) { if (P) { P.hp = Math.max(0, P.hp - d); if (P.hp <= 0) loseBoss(); syncHud(); } },
-      killBoss: function () { if (B) { B.hp = 1; slash(); } }
+      focus: focusStrike,
+      setFocus: function (n) { if (P) { P.focus = clamp(n, 0, P.focusMax); syncHud(); } return P ? P.focus : 0; },
+      count: function () { return MAX_BOSSES; },
+      killBoss: function () { if (B) { B.hp = 1; P.atkCd = 0; P.parryCd = 0; slash(); } }
     }
   };
 
@@ -1152,7 +1274,7 @@ kbd{display:inline-block;margin-right:3px;padding:2px 5px;border-radius:4px;bord
   resize();
   S.selectIdx = clamp((saved.unlocked || 1) - 1, 0, BOSSES.length - 1);
   renderBossList();
-  $('#bestLine').textContent = 'CLEARED ' + saved.cleared + ' / 4 · UNLOCKED ' + saved.unlocked + ' / 4';
+  $('#bestLine').textContent = 'CLEARED ' + saved.cleared + ' / ' + MAX_BOSSES + ' · UNLOCKED ' + saved.unlocked + ' / ' + MAX_BOSSES;
   $('#resMain').onclick = function () { startBoss(S.bossIdx); };
   $('#resSub').onclick = toTitle;
   lastT = 0;
