@@ -834,15 +834,15 @@ body.touch .dashbtn { opacity: 1; }
       id: 'rail', name: '레일 캐논', icon: '⌁', color: '#9dfcff', max: 5,
       desc: '일직선으로 꿰뚫는 전자기 빔',
       lv: [
-        { dmg: 46, cd: 2.70, range: 760, width: 24 },
-        { dmg: 62, cd: 2.45, range: 830, width: 28 },
-        { dmg: 82, cd: 2.20, range: 900, width: 32 },
-        { dmg: 108, cd: 1.95, range: 970, width: 38 },
-        { dmg: 142, cd: 1.70, range: 1050, width: 44 }
+        { dmg: 46, cd: 2.70, range: 760, width: 16 },
+        { dmg: 62, cd: 2.45, range: 830, width: 19 },
+        { dmg: 82, cd: 2.20, range: 900, width: 22 },
+        { dmg: 108, cd: 1.95, range: 970, width: 26 },
+        { dmg: 142, cd: 1.70, range: 1050, width: 30 }
       ],
       evo: {
         name: '이벤트 호라이즌', icon: '⟁', desc: '3연속 광폭 빔 · 관통 감전',
-        dmg: 190, cd: 1.15, range: 1250, width: 70, bursts: 3, slow: 0.6
+        dmg: 190, cd: 1.15, range: 1250, width: 42, bursts: 3, slow: 0.6
       }
     },
     mines: {
@@ -1861,14 +1861,14 @@ body.touch .dashbtn { opacity: 1; }
           grd.addColorStop(0, e.color);
           grd.addColorStop(0.7, e.color);
           grd.addColorStop(1, 'rgba(180,252,255,0)');
-          ctx.globalAlpha = Math.max(0, k) * (e.evo ? 0.95 : 0.8);
+          ctx.globalAlpha = Math.max(0, k) * (e.evo ? 0.55 : 0.45);
           ctx.fillStyle = grd;
           ctx.shadowColor = e.color;
-          ctx.shadowBlur = e.evo ? 26 : 14;
+          ctx.shadowBlur = e.evo ? 16 : 10;
           ctx.fillRect(0, -w / 2, e.len, w);
           ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = Math.max(0, k) * 0.8;
-          ctx.fillRect(0, -w * 0.16, e.len, w * 0.32);
+          ctx.globalAlpha = Math.max(0, k) * 0.55;
+          ctx.fillRect(0, -w * 0.1, e.len, w * 0.2);
           ctx.restore();
           ctx.globalAlpha = 1;
           ctx.shadowBlur = 0;
