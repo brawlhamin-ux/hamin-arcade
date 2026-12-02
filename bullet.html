@@ -272,6 +272,7 @@ h1.title em{display:block;font-style:normal;color:#ff3d9a;letter-spacing:.18em;f
       this.sfx = new Sfx();
       this.overlay = document.getElementById('overlay');
       this.state = 'title';
+      this.runId = 0;
       this.stars = [];
       for (let i = 0; i < 90; i++) this.stars.push({ x: rand(0, VW), y: rand(0, VH), z: rand(0.25, 1), s: rand(0.6, 1.8) });
       this.resize();
@@ -363,6 +364,7 @@ h1.title em{display:block;font-style:normal;color:#ff3d9a;letter-spacing:.18em;f
 
     /* ── 상태 ─────────────────────────────────────────── */
     start() {
+      this.runId++;
       this.reset();
       this.state = 'playing';
       this.sfx.resume();
@@ -640,7 +642,8 @@ h1.title em{display:block;font-style:normal;color:#ff3d9a;letter-spacing:.18em;f
       this.player.bombs = Math.min(4, this.player.bombs + 1);
       if (b.idx >= BOSSES.length - 1) {
         const self = this;
-        setTimeout(function () { if (self.state === 'playing') self.end(true); }, 900);
+        const rid = this.runId;
+        setTimeout(function () { if (self.state === 'playing' && self.runId === rid) self.end(true); }, 900);
         this.boss = null;
       } else {
         this.boss = null;

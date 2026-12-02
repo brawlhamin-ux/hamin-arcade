@@ -647,10 +647,11 @@ h1 em{display:block;font-style:normal;color:var(--cyan);font-size:.5em;letter-sp
   }
 
   function enemyTurn() {
+    const myB = B;
     const queue = B.enemies.filter((e) => !e.dead);
     let i = 0;
     function step() {
-      if (B.over) return;
+      if (!B || B !== myB || B.over) return;
       if (i >= queue.length) {
         // 플레이어 상태 감소
         if (B.status.weak > 0) B.status.weak--;
